@@ -1,12 +1,12 @@
 # Vesper
 
 Vesper is a zero-interpreter, ahead-of-time native programming language and toolchain with an
-ultra-simple entry syntax, a full language core, a native C runtime, Vesper Engine + Studio, the
-Vesper AI Agent, a standard library, examples, and one-folder packaging for Android, Windows,
-macOS, and Linux.
+ultra-simple entry syntax, a full language core, a native C runtime, Vesper Engine + Studio
+(a Kotlin desktop app), the Vesper AI Agent, a standard library, examples, and one-folder
+packaging for Android, Windows, macOS, and Linux.
 
-> **v0.1.0 status:** real compiler, runtime, CLI, Engine server (written in Vesper), Studio UI, AI
-> agent, and installers — with clearly documented preview pieces and limits. Read
+> **v0.1.0 status:** real compiler, runtime, CLI, Kotlin desktop Engine/Studio, AI agent, and
+> installers — with clearly documented preview pieces and limits. Read
 > [GUIDE.md](GUIDE.md#15-limits-and-honest-status) before relying on it for production or
 > large-scale game projects.
 
@@ -35,13 +35,15 @@ vesper doctor
 
 `vesper` with no arguments lists every command and option.
 
+![Vesper Engine Studio](screenshots/vesper-engine-studio.png)
+
 ## Installers (in `installers/`)
 
-| File | Platform |
-|---|---|
-| `Vesper-Engine-0.1.0-Setup.exe` | Windows x64 — installs `vesper`, `vesper-engine`, Studio, starter project, stdlib, examples, guide |
-| `vesper-0.1.0-linux-x86_64.tar.gz` | Linux x86_64 — static `vesper` + `vesper-engine`, `install.sh`, Studio, starter, stdlib, examples, guide |
-| `Vesper-Engine-0.1.0.dmg` | macOS x86_64 — `Vesper Engine.app` (cross-compiled engine + Studio assets + guide) |
+| File | Platform | Size |
+|---|---|---|
+| `Vesper-Engine-0.1.0-Setup.exe` | Windows x64 — installs `vesper`, `vesper-engine` launcher, the Kotlin Studio (`app/vesper-engine.jar`), a bundled Java runtime, starter project, stdlib, examples, guide | ~59 MB |
+| `vesper-0.1.0-linux-x86_64.tar.gz` | Linux x86_64 — static `vesper`, `vesper-engine` launcher, Kotlin Studio jar, bundled Java runtime, `install.sh`, starter, stdlib, examples, guide | ~66 MB |
+| `Vesper-Engine-0.1.0.dmg` | macOS x86_64 — `Vesper Engine.app` (launcher + Kotlin Studio jar + bundled Java runtime + starter + stdlib + examples + guide) | ~47 MB |
 
 All source and installers live in this repository; no GitHub Releases are required.
 
@@ -54,11 +56,13 @@ All source and installers live in this repository; no GitHub Releases are requir
 - **Language**: `let`/`var`/`const`, functions, defaults, generics, structs, classes, inheritance,
   interfaces, `List<T>`, arrays, string templates, `async`/`await`, `spawn`, mutexes, unsafe
   pointers, imports, `.vspep` projects, `.rs` migration mode.
-- **Vesper Engine** (`engine/src/*.vsp`): project/file/run/build HTTP server and AI proxy written in
-  Vesper; compiled to native Windows and Linux binaries.
-- **Studio** (`engine/studio/index.html`): single-file dark IDE with Explorer, editor tabs,
-  interactive Scene Preview (Studio demo canvas), Scene/Inspector, Terminal, Run/Build and the AI
-  panel (Base URL, optional API Key, Protocol, Fetch Models, Model, Reasoning Low/Medium/High/Deep,
+- **Vesper Engine** (`engine/src/main/kotlin/vesper/engine/`): **Kotlin desktop Studio**
+  (Kotlin/JVM + Swing + FlatLaf + RSyntaxTextArea + Gson). No local web server and no browser.
+  It reads and writes project files directly, runs `vesper run` / `vesper compile` as child
+  processes, draws the Scene Preview with Java2D, and calls AI providers directly.
+- **Studio** features: Explorer, syntax-highlighted editor tabs, interactive Scene Preview
+  (Studio preview demo, not a 3D engine), Scene/Inspector, Terminal, Run/Build, and the AI panel
+  (Base URL, optional API Key, Protocol, Fetch Models, Model, Reasoning Low/Medium/High/Deep,
   file/image attachments, active-file context, chat).
 - **Vesper AI Agent** (`vesper agent`): OpenAI- and Anthropic-compatible, Fetch Models, reasoning
   levels, file/image attachments, setup/config, interactive chat commands.
@@ -70,20 +74,23 @@ All source and installers live in this repository; no GitHub Releases are requir
 
 ## Requirements to compile new apps
 
-Running compiled apps and Engine needs nothing extra. Compiling needs `clang`; cross-OS builds use
-`zig`; APK packaging uses JDK + Android SDK (`--skip-mobile` skips it); the AI agent uses `curl`.
-`vesper doctor` checks everything.
+Running compiled apps and the installed Engine needs nothing extra (the installers bundle the
+Engine's Java runtime). Compiling needs `clang`; cross-OS builds use `zig`; APK packaging uses
+JDK + Android SDK (`--skip-mobile` skips it); the CLI AI agent uses `curl`. Running the Engine
+from a source checkout needs Java 17+ (or a bundled runtime). `vesper doctor` checks everything.
 
 ## Repository layout
 
 ```
 compiler/          Rust toolchain source, C runtime, installer stub asset
-engine/            Vesper Engine source, Studio HTML, starter project, built Engine binaries
+engine/            Vesper Engine Studio (Kotlin/JVM): Kotlin sources, Gradle build, launchers,
+                   built jar/launcher, bundled starter project
 installer-stub/    Self-extracting Windows installer stub (Rust)
 tools/dmgmaker/    Go DMG helper source + prebuilt helpers in tools/bin
 stdlib/            firebase.vsp
 examples/          01..08 example projects
 installers/        Engine / Linux distribution installers
+screenshots/       Vesper Engine Studio screenshot
 tests/             smoke.vsp language regression sample
 GUIDE.md           complete guide
 ```

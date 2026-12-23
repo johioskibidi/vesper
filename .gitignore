@@ -13,6 +13,8 @@ tools/zigcc-*.sh
 
 # Local build/staging output
 engine/build/
+engine/.gradle/
+engine/.kotlin/
 dist/
 *.idsig
 *.log

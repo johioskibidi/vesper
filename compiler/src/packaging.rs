@@ -243,7 +243,7 @@ pub fn run_compile(input: &Path, opts: &CompileOptions) -> Result<BuiltArtifacts
     let built = BuiltArtifacts { apk: apk_out, windows: win_out, dmg: dmg_out, linux: linux_out };
     let manifest_path = out_dir.join("BUILD-INFO.txt");
     let _ = fs::write(&manifest_path, format!(
-        "Vesper build information\n========================\nApp Name: {}\nAndroid Package: {}\nEntry: {}\nVersion: {}\n\nArtifacts:\n  {}\n  {}\n  {}\n  {}\n\nNotes:\n- Desktop runtime output is native AOT machine code (Clang backend).\n- The Android build is a signed preview shell with the app details bundled in assets/www/index.html.\n- macOS/Linux desktop UI uses the console fallback in runtime v0.1; the Studio server works through the local HTTP backend.\n",
+        "Vesper build information\n========================\nApp Name: {}\nAndroid Package: {}\nEntry: {}\nVersion: {}\n\nArtifacts:\n  {}\n  {}\n  {}\n  {}\n\nNotes:\n- Desktop runtime output is native AOT machine code (Clang backend).\n- The Android build is a signed preview shell with the app details bundled in assets/www/index.html.\n- macOS/Linux desktop UI uses the console fallback in runtime v0.1; Vesper Engine (Kotlin desktop Studio) is a separate desktop app and uses no HTTP server.\n",
         app_name, package, entry.display(), version,
         built.apk.file_name().unwrap_or_default().to_string_lossy(),
         built.windows.file_name().unwrap_or_default().to_string_lossy(),

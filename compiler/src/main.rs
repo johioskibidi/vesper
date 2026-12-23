@@ -71,10 +71,8 @@ fn print_help() {
     println!("      --no-prompt                        Never prompt; use defaults for missing values");
     println!("      --release                          Optimize with -O3 (default)");
     println!("      --skip-mobile                      Skip Android APK packaging (desktop installers only)");
-    println!("  engine [project.vspep] [options]       Launch Vesper Engine, written in Vesper (Studio + project tools)");
-    println!("      --port <number>                    Local Studio port (default: 4317)");
-    println!("      --no-open                          Do not open the Studio window in your browser");
-    println!("      --dev                              Development mode");
+    println!("  engine [project.vspep] [options]       Launch Vesper Engine Studio (Kotlin desktop window, bundled JVM)");
+    println!("      --dev                              Development mode badge");
     println!("      --build                            Build the current project (all installers) and exit");
     println!("  agent [prompt...] [options]            Vesper AI Agent: write, debug, and refactor Vesper code");
     println!("      --setup                            Configure Base URL, API Key (optional), Model, and protocol");
@@ -111,7 +109,7 @@ fn print_command_help(cmd: &str) {
     match cmd {
         "run" => println!("vesper run <file> [--headless] [-- app args]\n\nCompiles the file ahead of time to a native executable with Clang, then runs it.\nThere is no interpreter. Use --headless to skip native UI/game event loops (for CI and tests)."),
         "compile" => println!("vesper compile <file> [--name NAME] [--package com.example.app] [--out DIR] [--no-prompt]\n\nPrompts for App Name and Android Package Name, then emits one folder with:\n  <App>.apk, <App>-setup.exe, <App>.dmg, <App>-linux.tar.gz"),
-        "engine" => println!("vesper engine [project.vspep|folder] [--port N] [--no-open] [--dev] [--build]\n\nStarts Vesper Engine Studio (server written in Vesper). Default port: 4317.\nUses ./project.vspep if present; otherwise opens a writable copy of the bundled starter project.\n--build compiles the project entry to APK + Windows + macOS + Linux builds and exits."),
+        "engine" => println!("vesper engine [project.vspep|folder] [--dev] [--build]\n\nOpens Vesper Engine Studio, a Kotlin desktop window (Kotlin/JVM + Swing).\nNo local web server and no browser are used.\nUses ./project.vspep if present; otherwise opens a writable copy of the bundled starter project.\n--build compiles the project entry to APK + Windows + macOS + Linux builds and exits."),
         "agent" => println!("vesper agent [prompt...] [--file path] [--image path] [--reasoning low|medium|high|deep]\n\nRuns the integrated Vesper AI Agent. Use --setup, --models, --config for configuration."),
         "new" => println!("vesper new <name>\n\nCreates <name>/ with <name>.vspep, src/main.vsp, and a README."),
         "doctor" => println!("vesper doctor\n\nChecks Clang, Java, Android SDK tools, DMG helper, and cross-compile options."),
@@ -320,7 +318,7 @@ fn cmd_doctor() -> i32 {
         _ => println!("  curl:      NOT FOUND (needed by the AI agent)"),
     }
     match find_engine_binary() {
-        Some(e) => println!("  engine:    {}", e.display()),
+        Some(e) => println!("  engine:    {} (Kotlin desktop launcher)", e.display()),
         None => println!("  engine:    vesper-engine not found next to vesper (Studio / engine commands need it)"),
     }
     0
@@ -344,27 +342,6 @@ fn find_engine_binary() -> Option<PathBuf> {
         cands.push(cwd.join("engine").join(exe_name));
         cands.push(cwd.join("engine/target").join(exe_name));
         cands.push(cwd.join("target").join("engine").join(exe_name));
-    }
-    cands.into_iter().find(|c| c.is_file())
-}
-
-fn find_studio_html() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("VSP_STUDIO") {
-        if !p.trim().is_empty() && Path::new(&p).is_file() { return Some(PathBuf::from(p)); }
-    }
-    let mut cands: Vec<PathBuf> = vec![];
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            cands.push(dir.join("studio/index.html"));
-            cands.push(dir.join("engine/studio/index.html"));
-            cands.push(dir.join("../studio/index.html"));
-            cands.push(dir.join("../../engine/studio/index.html"));
-        }
-    }
-    if let Ok(cwd) = std::env::current_dir() {
-        cands.push(cwd.join("engine/studio/index.html"));
-        cands.push(cwd.join("studio/index.html"));
-        cands.push(cwd.join("../studio/index.html"));
     }
     cands.into_iter().find(|c| c.is_file())
 }
@@ -489,22 +466,18 @@ fn cmd_engine(args: &[String]) -> i32 {
     let engine_exe = match find_engine_binary() {
         Some(p) => p,
         None => {
-            eprintln!("vesper engine: the Engine binary (vesper-engine) was not found.");
+            eprintln!("vesper engine: the Engine launcher (vesper-engine) was not found.");
             eprintln!("  Build it from source, then place vesper-engine next to vesper (or set VSP_ENGINE_EXE).");
             return 1;
         }
     };
+    let _ = (port, no_open); // kept for command compatibility; the Engine is a desktop window, not a server
     let mut cmd = Command::new(&engine_exe);
-    cmd.arg("--project").arg(&project_path).arg("--port").arg(port.to_string());
-    if no_open { cmd.arg("--no-open"); }
+    cmd.arg("--project").arg(&project_path);
     if dev { cmd.arg("--dev"); }
-    if let Some(studio) = find_studio_html() {
-        cmd.env("VSP_STUDIO", &studio);
-    }
     if let Ok(exe) = std::env::current_exe() {
         cmd.env("VSP_VESPER_EXE", exe);
     }
-    if dev { cmd.env("VSP_DEV", "1"); }
     match cmd.status() {
         Ok(st) => st.code().unwrap_or(0),
         Err(e) => { eprintln!("vesper engine: cannot start {}: {}", engine_exe.display(), e); 1 }

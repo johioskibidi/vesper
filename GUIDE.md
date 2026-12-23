@@ -43,9 +43,9 @@ Vesper is a programming language and toolchain with these parts:
 | Compiler | Lexer, parser, type checker, AST → C code generator, then Clang/native | Working (Rust, zero external crates) |
 | Runtime | Strings, files, HTTP, JSON, crypto, threads, UI, 2D canvas, LAN, HTTP server | Working (C, embedded into apps) |
 | `.vsp` language | Classes, interfaces, generics, structs, lists, async/await, spawn, mutex, unsafe pointers, imports | Working |
-| Vesper Engine | Project server written in Vesper for `.vspep` projects, file API, run/build API, AI proxy | Working |
-| Studio | Single-file browser UI (Explorer, editor, Scene Preview, Inspector, Terminal, AI panel) | Working UI; the 3D viewport is a Studio preview demo, not a 3D engine |
-| Vesper AI Agent | OpenAI- and Anthropic-compatible assistant, Fetch Models, reasoning levels, file/image attachments | Working (tested against a local mock API, not against paid providers) |
+| Vesper Engine | Kotlin desktop Studio (Kotlin/JVM + Swing) for `.vspep` projects; direct AI client | Working (no local web server, no browser) |
+| Studio | Native desktop window (Explorer, syntax-highlighted editor, Java2D Scene Preview, Inspector, Terminal, AI panel) | Working; the Scene Preview is a 2D preview demo, not a 3D engine |
+| Vesper AI Agent | OpenAI- and Anthropic-compatible assistant (CLI + Studio panel), Fetch Models, reasoning levels, file/image attachments | Working (tested against a local mock API, not against paid providers) |
 | Packaging | One folder containing `.apk`, Windows installer, macOS `.dmg`, Linux `.tar.gz` | Working; APK is a WebView preview shell |
 | Standard library | Built-in functions plus `stdlib/firebase.vsp` | Working (see limits) |
 | Examples | 8 runnable examples | All compile and run headless; LAN tested with two processes |
@@ -59,7 +59,8 @@ code. Apps need no Vesper toolchain to run.
 
 **Platform today.** The build machine in this release is Windows x64. Native Windows UI and game
 canvas are implemented with Win32. Linux and macOS native app builds compile with Zig (cross-OS);
-their UI/game builtins use a console fallback, while the HTTP server and console programs work.
+their UI/game builtins use a console fallback, while console programs and the language HTTP
+builtins work.
 
 ---
 
@@ -88,8 +89,9 @@ After installation the folder contains:
 
 ```
 vesper.exe             Command line toolchain
-vesper-engine.exe      Vesper Engine server (written in Vesper, AOT-compiled)
-studio\index.html      Studio UI
+vesper-engine.exe      Vesper Engine launcher (starts the Kotlin desktop Studio)
+app\vesper-engine.jar  Vesper Engine Studio (Kotlin desktop app)
+runtime\               Bundled Java runtime (jlink image; no Java install needed)
 starter\               Starter project (copied to %USERPROFILE%\.vesper\projects\starter on first run)
 stdlib\firebase.vsp    Standard library helpers
 examples\              All example projects
@@ -121,12 +123,13 @@ already there. Then:
 
 ```sh
 vesper version
-vesper engine --no-open
+vesper engine
 ```
 
-The archive contains the statically linked `vesper` CLI, the statically linked `vesper-engine`
-server, `studio/index.html`, `starter/`, `stdlib/`, `examples/`, `vsp-dmg` (Linux DMG helper),
-and this guide.
+The archive contains the statically linked `vesper` CLI, the `vesper-engine` launcher script,
+`app/vesper-engine.jar` (Kotlin desktop Studio), a bundled Java runtime in `runtime/`,
+`starter/`, `stdlib/`, `examples/`, `vsp-dmg` (Linux DMG helper), and this guide. `vesper engine`
+opens a native desktop window (needs X11/Wayland); it does not start a server or a browser.
 
 To compile `.vsp` apps on Linux, install Clang (`sudo apt install clang`). The Android APK step
 needs Java + Android SDK build-tools/platform. `--skip-mobile` skips the APK.
@@ -135,13 +138,14 @@ needs Java + Android SDK build-tools/platform. `--skip-mobile` skips the APK.
 
 File: `installers/Vesper-Engine-0.1.0.dmg`
 
-Open the DMG, drag **Vesper Engine** to Applications, and launch it. The app starts the Engine
-server and opens Studio in your default browser at `http://127.0.0.1:4317/`.
+Open the DMG, drag **Vesper Engine** to Applications, and launch it. The app opens the Kotlin
+desktop Studio window directly (no browser, no local server, no separate Java install).
 
-The DMG contains an x86_64 macOS app bundle (the Engine binary is cross-compiled with Zig; the
-Studio UI is the same single-file HTML app). It was built on Windows and **has not been launched
-on a physical Mac in this release** — see [Limits](#15-limits-and-honest-status). The `.app`
-includes `studio/`, `starter/`, `stdlib/`, `examples/`, `GUIDE.md`, and `vsp-dmg`.
+The DMG contains an x86_64 macOS app bundle: `Contents/MacOS/Vesper Engine` (launcher script),
+`Contents/app/vesper-engine.jar` (Kotlin/JVM Studio), `Contents/runtime/` (bundled Temurin JRE),
+plus `starter/`, `stdlib/`, `examples/`, `GUIDE.md`, `README.txt`, and `vsp-dmg` in `Contents/`.
+It was built on Windows and **has not been launched on a physical Mac in this release** — see
+[Limits](#15-limits-and-honest-status).
 
 ### 2.4 Requirements to compile programs
 
@@ -152,7 +156,7 @@ Running compiled apps needs nothing extra. Compiling `.vsp` code needs:
 | Clang (`clang` on PATH, or `VSP_CC`) | All native builds on the host | LLVM/Clang; Windows: LLVM installer, MSYS2, or llvm-mingw |
 | Zig 0.17.x (`zig` on PATH, or `VSP_ZIG`) | Cross-building Linux and macOS binaries from Windows | Optional; if missing, the Linux archive falls back to an install-time C build script and the DMG falls back to a build-on-first-run launcher |
 | JDK (`java`, `javac`, `jar`, `keytool`) + Android SDK (`aapt2`, `d8`, `apksigner`, `zipalign`, platform `android.jar`) | Android APK packaging | Set `ANDROID_HOME`; or use `--skip-mobile` |
-| `curl` | Vesper AI Agent (CLI); Engine AI on Linux/macOS | Windows Engine AI uses built-in WinHTTP |
+| `curl` | Vesper AI Agent (CLI) | The Kotlin Engine AI client uses Java HTTP directly (no curl, no WinHTTP) |
 | `vsp-dmg` helper | `.dmg` packaging | Included in the repo at `tools/bin/vsp-dmg.exe`; installed with Engine |
 
 Run `vesper doctor` to check every tool.
@@ -165,9 +169,11 @@ compiler/target/x86_64-pc-windows-gnu/release/vesper.exe doctor
 compiler/target/x86_64-pc-windows-gnu/release/vesper.exe run examples/01_hello_math/project.vspep
 ```
 
-The repository keeps the Engine binary at `engine/vesper-engine.exe`, Studio at
-`engine/studio/index.html`, and the starter project at `engine/starter/`, so `vesper engine` works
-from a source checkout too.
+The repository keeps the Engine launcher at `engine/vesper-engine.exe` (`engine/vesper-engine`
+on Linux), the Kotlin Engine jar at `engine/vesper-engine.jar`, its Kotlin sources in
+`engine/src/main/kotlin/`, and the starter project at `engine/starter/`, so `vesper engine` works
+from a source checkout too. It needs Java 17+ (from `JAVA_HOME` or PATH) when no bundled runtime
+is present.
 
 ---
 
@@ -187,7 +193,7 @@ vesper <command> [options]
 | `vesper agent [prompt...] [options]` | Vesper AI Agent (one-shot or interactive) |
 | `vesper new <name>` | Create `<name>/` with `<name>.vspep`, `src/main.vsp`, README |
 | `vesper fmt <file.vsp>` | Trim trailing whitespace |
-| `vesper doctor` | Check Clang, Zig, Java, Android SDK, DMG helper, curl, Engine binary |
+| `vesper doctor` | Check Clang, Zig, Java, Android SDK, DMG helper, curl, Engine launcher |
 | `vesper version` | Print the version |
 | `vesper help [command]` | General help or help for one command |
 | `vesper bundle ...` | Developer helper: package a staging folder into Windows installer + Linux tar + DMG |
@@ -233,17 +239,19 @@ not Java keywords) and writes all outputs into one folder (default `dist/<slug>`
 
 ```sh
 vesper engine                                # ./project.vspep, else bundled starter (user-writable copy)
-vesper engine examples/06_voxel_sandbox/project.vspep --dev --port 4400
-vesper engine myproject --no-open
-vesper engine myproject --build              # build all installers and exit
+vesper engine examples/06_voxel_sandbox/project.vspep --dev
+vesper engine myproject                      # folder containing project.vspep
+vesper engine myproject --build              # build all installers and exit (CLI only, no window)
 ```
 
-- `--port N` (default 4317), `--no-open`, `--dev` (badge changes to development), `--build`.
+- `--dev` (badge changes to development), `--build` (compile all installers and exit).
+- `vesper engine` opens the **Kotlin desktop Studio window**. There is no web server and no
+  browser. `--port` and `--no-open` are accepted but ignored for compatibility.
 - `--watch` is accepted but is **not** a file watcher in v0.1; it only enables dev mode and says so.
 - On first run with no project, the bundled starter is copied to
   `%USERPROFILE%\.vesper\projects\starter` (Windows) or `~/.vesper/projects/starter` and opened, so
   Studio always has a writable project.
-- `vesper engine` sets `VSP_VESPER_EXE` so Studio's Run/Build buttons call the same `vesper`.
+- `vesper engine` sets `VSP_VESPER_EXE` so the Studio Run/Build buttons call the same `vesper`.
 
 ### 3.4 Other commands
 
@@ -685,101 +693,98 @@ processes.
 
 ## 8. Vesper Engine and Studio
 
-Vesper Engine is the project server **written in Vesper** (`engine/src/main.vsp`, `util.vsp`,
-`ai.vsp`) and compiled AOT to `vesper-engine`. It serves a local Studio UI, manages a project's
-files, runs/builds the project through `vesper`, and proxies AI requests.
+Vesper Engine is the **Kotlin desktop Studio** for `.vspep` projects. It is a real desktop window
+built with Kotlin (`engine/src/main/kotlin/vesper/engine/*.kt`) on the JVM with Swing and FlatLaf.
+There is **no local web server and no browser UI**: the app reads and writes project files
+directly, starts `vesper run` / `vesper compile` as child processes, draws the Scene Preview with
+Java2D, and talks to AI providers directly over HTTPS.
 
 ### 8.1 Starting Engine
 
 ```sh
-vesper engine                                   # starter project, http://127.0.0.1:4317/
+vesper engine                                   # starter project, native desktop window
 vesper engine path/to/project.vspep --dev
-vesper engine path/to/project.vspep --port 4400 --no-open
-vesper engine path/to/project --no-open         # folder containing project.vspep
+vesper engine path/to/project                   # folder containing project.vspep
+vesper engine myproject --build                 # build all installers and exit (CLI only, no window)
 ```
 
-You can also start `vesper-engine.exe` directly:
+You can also start the launcher directly:
 
 ```sh
-vesper-engine --project C:\path\to\project.vspep --port 4317 --no-open
+vesper-engine --project C:\path\to\project.vspep
+vesper-engine --project C:\path\to\project.vspep --dev
 ```
+
+`vesper-engine` (`vesper-engine.exe` on Windows) is a small launcher. It starts the bundled Java
+runtime with `app/vesper-engine.jar`. The installed app includes its own runtime (a jlink image on
+Windows, a Temurin JRE on Linux and in the macOS app bundle), so the user does not install Java.
+In a source checkout without a bundled runtime, the launcher uses `JAVA_HOME` or `java` on PATH
+(Java 17 or newer).
+
+`--port` and `--no-open` are still accepted for command compatibility, but they do nothing: the
+Engine no longer opens a network port and never opens a browser.
 
 Environment variables:
 
 | Variable | Meaning |
 |---|---|
-| `VSP_STUDIO` | Path to `studio/index.html` |
-| `VSP_ENGINE_PROJECT` | Default project if `--project` is absent |
-| `VSP_ENGINE_PORT` | Default port if `--port` is absent |
-| `VSP_DEV=1` | Development mode badge |
-| `VSP_VESPER_EXE` | `vesper` executable used by Run/Build (set automatically by `vesper engine`) |
+| `VSP_VESPER_EXE` | `vesper` executable used by Run/Build (set automatically by `vesper engine` or the launcher) |
+| `VSP_ENGINE_EXE` | Override which `vesper-engine` launcher `vesper engine` starts (CLI side) |
+| `VSP_ENGINE_PROJECT` / `VSP_ENGINE_PORT` | Not used by the Kotlin Studio (the CLI resolves the project before launch) |
 
-When Studio opens at `http://127.0.0.1:4317/`, it loads `GET /` (the Studio HTML).
+AI settings (Base URL, API key, model, protocol, reasoning) are saved in
+`%USERPROFILE%\.vesper\engine-ai.properties` (Windows) or `~/.vesper/engine-ai.properties`
+(Linux/macOS). The API key is stored in plain text there, like the CLI agent config; protect the
+file. The Studio footer says "Keys stay on this computer only."
 
 ### 8.2 Studio tour
 
-- **Top bar**: project name, mode badge, Save, Run, Build, + File, AI panel toggle.
-- **Menu bar**: File (new file, save, save project, rename project, reload), Edit (trim trailing
-  spaces), View (toggle AI, reset preview camera, auto-rotate), Run (headless run, build), Help
-  (About, shortcuts, preview-vs-real limits).
-- **Explorer** (left): project `.vsp` files grouped by folder. A dot marks unsaved changes. Buttons:
-  New file, Save project, Reload. Creating `src/player.vsp` writes the file into the project and
-  adds it to the project script list.
-- **Scene Preview** (center top): an interactive Studio **demo** canvas — isometric voxel island
-  with spawn crystal, player, golden tree, sun, camera; drag to orbit, scroll to zoom, buttons for
-  Orbit / Grid / Shade / reset / fit. This viewport is rendered by Studio JavaScript for visual
-  presentation; it is **not** connected to the compiled Vesper runtime and is not a 3D engine.
-- **Editor** (center): tabs for open files, line-number gutter, monospace editor, Tab indents two
-  spaces, Ctrl+S saves. The engine's file API reads/writes files relative to the project folder and
-  rejects `..`, absolute paths, drive letters and other traversal attempts.
-- **Terminal** (center bottom): shows the output of Run and Build. Run calls `vesper run <entry>
-  --headless` in the project folder and prints output. Build calls `vesper compile <entry> --name
-  <project> --package <auto package> --out build --no-prompt`. Since the Engine server handles one
-  request at a time and calls the CLI synchronously, the browser waits until it finishes; GUI
-  programs that stay open should be launched from a terminal with `vesper run`.
+- **Top bar**: project name, mode badge (PRODUCTION / DEVELOPMENT), Save, Run, Build, + File, AI
+  panel toggle.
+- **Menu bar**: File (new file, save, save project, rename project, reload from disk), Edit (trim
+  trailing spaces), View (toggle AI, reset/fit preview camera, auto-rotate, grid, shading), Run
+  (headless run, build), Help (About, shortcuts, preview-vs-real limits).
+- **Explorer** (left): project `.vsp` files grouped by folder. A dot marks unsaved changes.
+  Buttons: New file, Save project, Reload. Creating `src/player.vsp` writes the file into the
+  project and adds it to the project script list.
+- **Scene Preview** (center top): an interactive Studio **preview** drawn with Java2D — isometric
+  voxel island with spawn crystal, player, golden tree, sun and camera. Drag to orbit, scroll to
+  zoom, buttons for Orbit / Grid / Shade, reset and fit. It is **not** connected to the compiled
+  Vesper runtime and is not a 3D engine.
+- **Editor** (center): tabs for open files, line-number gutter, monospace editor component
+  (RSyntaxTextArea) with Vesper syntax highlighting, Tab inserts two spaces, Ctrl+S saves.
+  Files are read and written directly in the project folder. New or opened files must be relative
+  paths inside the project; `..`, absolute paths and drive letters are rejected.
+- **Terminal** (center bottom): shows the output of Run and Build. Run starts
+  `vesper run <entry> --headless` in the project folder as a child process and appends the output.
+  Build starts `vesper compile <entry> --name <project> --package <auto package> --out build
+  --no-prompt`. Both run on a background thread, so the window stays responsive. Run is headless
+  only; GUI programs that stay open should be launched from a terminal with `vesper run`.
 - **Scene / Inspector** (right): Studio preview objects (World, Voxel Island, Spawn Point, Player,
   Golden Tree, Sun, Camera). Select an object to edit its name, position, color and visibility in
   the preview. The Inspector states clearly that these are Studio preview objects.
-- **AI panel** (far right; hidden automatically on narrow windows, toggle with **✦ AI**).
-- **Status bar**: AOT/native indicator, active file, cursor line/column, engine version + port.
+- **AI panel** (far right; hidden automatically on narrow windows, toggle with **AI**).
+- **Status bar**: AOT/native + Kotlin Engine indicator, active file, cursor line/column, engine
+  version + mode.
 
-### 8.3 Engine HTTP API
+### 8.3 Engine internals (Kotlin)
 
-The Engine server exposes these endpoints on `127.0.0.1:<port>` (JSON with permissive CORS):
+The Engine is split into these Kotlin files under `engine/src/main/kotlin/vesper/engine/`:
 
-| Method + path | Purpose |
+| File | Role |
 |---|---|
-| `GET /` | Studio HTML |
-| `GET /api/health` | `{ok, engine, version, mode, aot, project, port, ai}` |
-| `GET /api/project` | Project metadata and scripts |
-| `GET /api/file?path=...` | Read a file (`path` URL-encoded) |
-| `POST /api/file/read` | Body `{path}` → `{ok, path, content}` |
-| `POST /api/file` | Body `{path, content}` → save file |
-| `POST /api/project` | Body `{name, entry, version, scripts, window:{width,height}}` → save `.vspep` |
-| `POST /api/run` | Body `{entry}` → `{ok, output, command}` (headless run) |
-| `POST /api/build` | Body `{entry}` → `{ok, output, outDir, package}` (all installers) |
-| `POST /api/ai/models` | Body `{base_url, api_key, model, protocol}` → `{ok, protocol, models}` |
-| `POST /api/ai/chat` | Body below → `{ok, text}` or `{ok:false, error}` |
+| `Main.kt` | Argument parsing, project resolution, FlatLaf startup, window/screenshot launch |
+| `StudioFrame.kt` | Swing window: top bar, menus, explorer, editor tabs, terminal, scene/inspector, AI panel, status bar |
+| `CodeEditor.kt` | `VesperTokenMaker` syntax highlighter + RSyntaxTextArea setup |
+| `Viewport.kt` | Java2D Scene Preview (isometric voxel island, markers, camera controls) |
+| `AiClient.kt` | Direct OpenAI/Anthropic-compatible HTTP client (`java.net.http`), system prompt, model list, chat |
+| `VesperRunner.kt` | Finds `vesper` and runs headless run / compile as child processes |
+| `Model.kt` | Project (`.vspep`) parser/saver, safe path checks, AI settings store, scene objects |
+| `Theme.kt` | Dark palette, fonts, rounded buttons/chips/cards, pane headers |
 
-`/api/ai/chat` body:
-
-```json
-{
-  "base_url": "https://api.openai.com/v1",
-  "api_key": "sk-...",
-  "model": "gpt-4o-mini",
-  "protocol": "auto",
-  "reasoning": "medium",
-  "messages": [{"role": "user", "content": "earlier message"}],
-  "prompt": "Fix the button callback",
-  "active_path": "src/main.vsp",
-  "active_content": "...editor content...",
-  "files": [{"name": "notes.vsp", "content": "..."}],
-  "images": [{"mime": "image/png", "data": "<base64>"}]
-}
-```
-
-A response is HTTP 200 with `{"ok":true,"text":"..."}` or `{"ok":false,"error":"..."}`.
+The launcher source is `engine/launcher/win_launcher.c` (Windows) and `engine/vesper-engine`
+(Linux shell script). The old Vesper-written HTTP server and HTML Studio were removed in this
+version. There is no HTTP API anymore; the Engine works directly with the project folder.
 
 ### 8.4 Starter project
 
@@ -790,12 +795,17 @@ press **Run** on (it finishes immediately and prints terminal-style output).
 
 ### 8.5 Limits of Engine/Studio
 
-- The server is single-threaded; long Build requests block other Studio API calls until done.
-- Run is **headless**. Studio does not embed a live game window or hot reload.
-- The Scene Preview and Inspector are Studio-only demos. `.vspep` files do not declare scene
+- The Studio is a desktop app (Kotlin/JVM + Swing); it needs a graphical display session. It is
+  not a terminal app and cannot show its window over plain SSH without X/Wayland forwarding.
+- Run is **headless**. Studio does not embed a live game window, debugger, or hot reload.
+- The Scene Preview and Inspector are Studio previews. `.vspep` files do not declare scene
   objects, and there is no 3D scene runtime or physics.
-- Studio is a single HTML/CSS/JS file (no build step, no external CDN). The Engine backend, project
-  logic, AI proxy, HTTP API and file/build/run handling are written in Vesper.
+- The bundled runtime makes the app larger: the Windows jlink image is about 48 MB, and the Linux
+  and macOS installers carry a Temurin JRE. This is the cost of "no Java install needed".
+- `--screenshot FILE.png` (with optional `--size WxH`) is a testing option: it opens the real
+  Studio window briefly, writes a PNG of the window content, and exits.
+- macOS and Linux desktop sessions were not launched on real graphical hardware for this release;
+  see [Limits](#15-limits-and-honest-status).
 
 ---
 
@@ -935,32 +945,34 @@ such as `max_tokens` or `temperature`; Vesper sends only `model`, `messages`, op
 
 ## 10. AI inside Studio
 
-The **Vesper AI Agent** panel in Studio mirrors the CLI features.
+The **Vesper AI Agent** panel in the Kotlin Studio has the same features as the CLI agent. It
+calls the provider **directly** from the app over HTTPS (`java.net.http`); there is no proxy
+server.
 
 1. **Base URL** — OpenAI- or Anthropic-compatible endpoint.
-2. **API Key** — password field with Show/Hide; optional for local models. Stored only in this
-   browser's `localStorage` (key `vesper.studio.ai.v1`); sent only to your local Engine server.
+2. **API Key** — password field with Show/Hide; optional for local models. Stored in
+   `%USERPROFILE%\.vesper\engine-ai.properties` or `~/.vesper/engine-ai.properties` on this
+   computer and sent only to the provider you configure.
 3. **Protocol** — Auto-detect, OpenAI-compatible, Anthropic-compatible.
 4. **Reasoning** — Low / Medium / High / Deep.
-5. **Model** — free text plus suggestions from **Fetch Models**. Fetch calls the Engine's
-   `/api/ai/models`; success shows a status line and fills the model dropdown; failure shows the
-   API or network error.
-6. **Attach file / Attach image** — buttons open file pickers (up to 8 text files ≤2 MB each, up
-   to 4 images ≤8 MB each, PNG/JPEG/GIF/WebP). Attachments appear as removable chips. You can also
-   paste an image while focus is inside the AI panel.
+5. **Model** — free text plus **Fetch Models**. Fetch calls `GET <base>/models` (Anthropic:
+   `GET <base>/v1/models` with `x-api-key`), shows the protocol and number of models in the
+   status line, and switches the model to the first suggestion when the current name is not in
+   the list. Failure shows the API or network error in the status line and in the Terminal.
+6. **Attach file / Attach image** — file pickers (up to 8 text files ≤2 MB each, up to 4 images
+   ≤8 MB each, PNG/JPEG/GIF/WebP). Attachments appear as removable chips above the prompt.
 7. **Send active file** (checkbox, on by default) — sends the active editor file path and content
    as context so the model can edit or explain your code.
-8. **Send** (or Ctrl+Enter) — sends `messages` (last 16 turns of chat history), the new prompt,
-   attachments, active file context, and settings to `/api/ai/chat`.
+8. **Send** (or Ctrl+Enter) — sends the last 16 chat turns, the new prompt, attachments, active
+   file context, and settings. The reply appears as a rendered bubble (fenced code blocks, inline
+   code, bold, headings, bullets). Clearing the conversation (Clear) keeps settings and
+   attachments.
 
-The Engine builds the provider request in Vesper (`engine/src/ai.vsp`), using the same protocol
-normalization, auth headers, reasoning mapping, image handling, and system prompt as the CLI. The
-system prompt explains Vesper syntax, UI/gfx/LAN/HTTP built-ins, honest v0.1 limits, and asks for
-complete code fixes. The chat pane renders plain text with basic Markdown: fenced code blocks,
-inline code, bold, headings, and bullets. Conversation clear (⌫) keeps settings and attachments.
-
-Errors (missing key, bad Base URL, 404 model, network failure, API error message) appear in the
-chat as an error bubble and in the connection status line.
+`AiClient.kt` uses the same protocol normalization, auth headers, reasoning mapping, image
+handling, and system prompt as the CLI. The system prompt explains Vesper syntax,
+UI/gfx/LAN/HTTP built-ins, honest v0.1 limits, and asks for complete code fixes. Errors (bad key,
+bad Base URL, 404 model, network failure, API `error.message`) appear as an error bubble and in
+the connection status line.
 
 ---
 
@@ -1173,9 +1185,9 @@ Installers committed in `installers/`:
 
 | File | Contents |
 |---|---|
-| `Vesper-Engine-0.1.0-Setup.exe` | Windows installer: `vesper.exe`, `vesper-engine.exe`, `studio/index.html`, `starter/`, `stdlib/`, `examples/`, `GUIDE.md`, `vsp-dmg.exe`; adds install folder to user PATH (new terminals) |
-| `vesper-0.1.0-linux-x86_64.tar.gz` | Linux archive with static `vesper`, `vesper-engine`, `vsp-dmg`, `install.sh`, Studio, starter, stdlib, examples, guide |
-| `Vesper-Engine-0.1.0.dmg` | macOS disk image with `Vesper Engine.app` (Engine server binary + launcher + Studio + starter + stdlib + examples + guide + `vsp-dmg`) |
+| `Vesper-Engine-0.1.0-Setup.exe` | Windows installer: `vesper.exe`, `vesper-engine.exe` (launcher), `app/vesper-engine.jar` (Kotlin Studio), bundled `runtime/` (jlink image), `starter/`, `stdlib/`, `examples/`, `GUIDE.md`, `vsp-dmg.exe`; adds install folder to user PATH (new terminals) |
+| `vesper-0.1.0-linux-x86_64.tar.gz` | Linux archive with static `vesper`, `vesper-engine` launcher script, `app/vesper-engine.jar`, bundled `runtime/` (Temurin JRE 25), `vsp-dmg`, `install.sh`, starter, stdlib, examples, guide |
+| `Vesper-Engine-0.1.0.dmg` | macOS disk image with `Vesper Engine.app` (launcher script + `app/vesper-engine.jar` Kotlin Studio + bundled `runtime/` Temurin JRE + starter + stdlib + examples + guide + `vsp-dmg`) |
 
 The Windows installer is built with `vesper bundle` from a staging folder using the same
 self-extracting stub as app installers. The Linux archive uses `tar`; the DMG uses `vsp-dmg`.
@@ -1188,20 +1200,29 @@ compiler/                Rust CLI + compiler (std-only) and embedded C runtime
                          packaging, agent, json, main
   runtime/               vesper_runtime.h/.c, vesper_http.c, vesper_ui.c
   assets/                vesper-installer-stub.exe
-engine/                  Vesper Engine (written in Vesper)
-  src/main.vsp           server, routing, project/file/run/build, startup
-  src/ai.vsp             AI proxy (OpenAI + Anthropic)
-  src/util.vsp           helpers, JSON field helpers, HTTP parsing
-  studio/index.html      Studio UI (single file, no external assets)
+engine/                  Vesper Engine (Kotlin desktop Studio)
+  src/main/kotlin/vesper/engine/
+    Main.kt              args, project resolution, FlatLaf startup, window / --screenshot mode
+    StudioFrame.kt       Swing Studio window (explorer, editor, terminal, scene/inspector, AI panel)
+    CodeEditor.kt        Vesper syntax highlighter + RSyntaxTextArea setup
+    Viewport.kt          Java2D Scene Preview (voxel island preview, camera controls)
+    AiClient.kt          direct OpenAI/Anthropic-compatible AI client (java.net.http)
+    VesperRunner.kt      runs vesper run / vesper compile as child processes
+    Model.kt             .vspep parser/saver, AI settings, safe path checks, scene objects
+    Theme.kt             dark palette, fonts, rounded buttons/chips/cards
+  launcher/win_launcher.c  Windows launcher source (starts bundled runtime + jar)
+  vesper-engine          Linux launcher script
+  vesper-engine.jar      Built Kotlin Engine fat jar (committed)
+  vesper-engine.exe      Built Windows launcher
+  build.gradle.kts       Gradle build (Kotlin JVM 2.5.0, FlatLaf 3.8, RSyntaxTextArea 4.1.0, Gson 2.15.0)
   starter/               Starter project (.vspep + src/main.vsp + src/scene.vsp)
-  vesper-engine.exe      Built Windows Engine binary
-  vesper-engine-linux    Built Linux Engine binary
 installer-stub/          Rust self-extracting installer stub source
 tools/dmgmaker/          Go DMG helper source (vendored deps)
 tools/bin/               Prebuilt vsp-dmg.exe (Windows), vsp-dmg-linux, vsp-dmg-darwin
 stdlib/firebase.vsp      Firebase REST helpers
 examples/                Eight example projects
 installers/              Final installers for Engine / Linux distribution
+screenshots/             Vesper Engine Studio screenshot (Kotlin desktop app)
 tests/smoke.vsp          Language smoke test (also kept as a regression sample)
 GUIDE.md                 This guide
 ```
@@ -1224,13 +1245,18 @@ intentional to state plainly:
 - **Android is a preview shell.** The APK is real and signed, but it hosts a WebView page describing
   the app; it does not run AOT-compiled Vesper code natively.
 - **Linux/macOS UI is a console fallback.** Native windows, buttons, and game canvas are Win32
-  only. Console apps, LAN, HTTP server, and Engine Studio work on Linux/macOS binaries.
+  only. Console apps, LAN and the language HTTP builtins work on Linux/macOS binaries. Vesper
+  Engine itself is a Kotlin desktop app and works on any OS with Java + a display.
 - **Mac binaries and DMG are unverified on physical Macs.** They are cross-compiled (Mach-O x86_64)
-  and packaged on Windows. The Engine app is not code-signed/notarized; Gatekeeper may require
-  right-click → Open or manual approval.
-- **Linux binaries were tested under WSL (Ubuntu)**: `install.sh`, installed `vesper version`/
-  `doctor`, `vesper engine` startup, HTTP health, Studio HTML, and file API all worked. A desktop
-  Linux session and compiling new apps on Linux (needs Clang) were not exercised.
+  and packaged on Windows. The Kotlin Engine `.app` bundles a macOS Temurin JRE and the x86_64
+  jar; it is not code-signed/notarized, so Gatekeeper may require right-click → Open or manual
+  approval.
+- **Linux archive was tested under WSL (Ubuntu)**: `install.sh`, installed `vesper version`,
+  `vesper doctor`, and the bundled-runtime Engine launcher (`vesper-engine --help`, also through
+  the `~/.local/bin` link) were checked. The Kotlin Engine window needs a Linux graphical
+  session and was not launched in one here. Compiling new apps on Linux (needs Clang) was not
+  exercised: the WSL test machine had no native Linux Clang (its PATH exposed a Windows
+  `clang.exe`).
 - **Firebase is REST polling.** `stdlib/firebase.vsp` provides Auth and Realtime Database REST
   helpers. There are no WebSocket subscriptions, no Firestore SDK, no Cloud Functions, and no
   WebRTC connectors.
@@ -1241,18 +1267,21 @@ intentional to state plainly:
   type system; e.g. some advanced generic compositions or `match`/`enum`/`try` syntax may not be
   implemented even if tokens exist.
 - **Migration mode** for `.rs` handles common starter snippets only.
-- **Engine Studio UI is HTML/CSS/JS**, not written in Vesper. The Engine backend, API, AI proxy,
-  and project logic are written in Vesper. This split is intentional because browsers render HTML.
+- **Engine Studio is a Kotlin desktop app** (Kotlin/JVM + Swing, `engine/src/main/kotlin/`), not an
+  HTML page and not an HTTP server. The installers bundle a Java runtime; the Kotlin/JVM stack
+  makes the Engine larger than the old native binary and it needs a graphical display session.
 - **Studio Scene Preview is a demo**: scene objects in the Scene/Inspector panel are not saved to
   `.vspep` and do not affect the compiled app.
-- **AI providers were tested with a local mock server**, not paid OpenAI/Anthropic accounts. Real
-  accounts may have model-specific restrictions (e.g. reasoning models rejecting some fields,
-  Anthropic proxies rejecting extended thinking).
+- **AI providers were tested with a local mock server**, not paid OpenAI/Anthropic accounts. Both
+  the CLI agent and the Studio AI client (`AiClient.kt`) were checked against the mock for model
+  fetch, OpenAI/Anthropic chat and error handling. Real accounts may have model-specific
+  restrictions (e.g. reasoning models rejecting some fields, Anthropic proxies rejecting
+  extended thinking).
 - **Installer signing**: Windows installers are unsigned (SmartScreen may warn). macOS app is
   unsigned. Android uses a debug keystore, not a release keystore.
-- **Zig and language toolchains are not bundled** in the installers except the built Engine
-  binaries. Compiling new apps on a user machine requires Clang (plus Zig/JDK/Android SDK for
-  cross-OS/APK builds); run `vesper doctor`.
+- **Zig and language toolchains are not bundled** in the installers. The Engine and its Java
+  runtime are bundled; compiling new apps on a user machine still requires Clang (plus
+  Zig/JDK/Android SDK for cross-OS/APK builds); run `vesper doctor`.
 - **`--watch` is not a file watcher**, and Studio Run is headless only.
 
 ---
@@ -1267,9 +1296,10 @@ intentional to state plainly:
 | Android APK packaging failed | Install JDK + Android SDK build-tools + platform, set `ANDROID_HOME`, or use `--skip-mobile` |
 | `DMG helper 'vsp-dmg' was not found` | Set `VSP_DMG_TOOL` to `tools/bin/vsp-dmg.exe` or place `vsp-dmg.exe` next to `vesper.exe` |
 | `vesper engine` says `vesper-engine` not found | Install Vesper Engine, or in a checkout keep `engine/vesper-engine.exe`, or set `VSP_ENGINE_EXE` |
-| Studio shows "studio/index.html was not found" | Set `VSP_STUDIO` to the path of `studio/index.html` |
-| Port 4317 in use | `vesper engine --port 4400` |
+| `vesper engine` mentions Java (source checkout only) | Install Java 17+ (`java -version`), or use an installer that bundles the runtime |
+| Engine window does not appear on Linux | A graphical desktop session (X11/Wayland) is required; the Studio is a desktop app, not a web page |
 | Studio Run says `vesper` not found | Launch Studio via `vesper engine` (sets `VSP_VESPER_EXE`), or place `vesper` on PATH |
+| Need to reset Studio AI settings | Edit or delete `%USERPROFILE%\.vesper\engine-ai.properties` (or `~/.vesper/engine-ai.properties`) |
 | AI returns 401/404 | Check API key, Base URL, model name, and protocol; use Fetch Models / `vesper agent --models` |
 | AI returns "No response from ..." | Network/firewall/TLS issue; for local self-signed HTTPS CLI use `VSP_AI_INSECURE=1` |
 | OpenAI local server rejects request fields | Use protocol openai and low/medium reasoning; Vesper only sends `reasoning_effort` for OpenAI/GPT-5/o-series |
@@ -1330,20 +1360,38 @@ GOOS=darwin GOARCH=amd64 go build -mod=vendor -o ../bin/vsp-dmg-darwin .
 
 The helper writes UDIF DMGs and forces file modes so `install.sh`/app launchers stay executable.
 
-### 17.5 Build Engine and Studio
+### 17.5 Build Engine and Studio (Kotlin)
+
+Prerequisites: JDK 17+ and Gradle (tested with JDK 25 and Gradle 9.7.1). Dependencies come from
+Maven Central on the first build.
 
 ```sh
-# Windows Engine binary
-vesper compile engine/src/main.vsp --name "Vesper Engine" --package com.vesper.engine --out engine/build --no-prompt
-
-# Or recompile with the CLI run path; the Windows build is at engine/vesper-engine.exe
-# Studio is engine/studio/index.html (edit directly; refresh the browser)
+cd engine
+gradle --no-daemon jar
+cp build/libs/vesper-engine.jar vesper-engine.jar
 ```
 
-To test Engine from source without installing:
+The fat jar contains the Kotlin stdlib, FlatLaf, RSyntaxTextArea and Gson. The launchers start it:
 
 ```sh
-vesper engine engine/starter/project.vspep --no-open --port 4317
+# Windows launcher (MinGW gcc)
+x86_64-w64-mingw32-gcc -O2 -mwindows -municode -o vesper-engine.exe launcher/win_launcher.c
+# Linux launcher: engine/vesper-engine (shell script, executable bit)
+```
+
+Bundled runtimes used by the installers:
+
+- Windows: `jlink --module-path <jdk>/jmods --add-modules java.base,java.desktop,java.net.http,java.logging,jdk.crypto.ec,jdk.unsupported --strip-debug --no-header-files --no-man-pages --compress zip-6 --output runtime`
+- Linux/macOS: Temurin 25 JRE (`jre25-linux-x64`, `jre25-mac-x64`) copied into the archive/app bundle.
+
+Run the Studio from a checkout (needs Java 17+ on PATH or `JAVA_HOME`):
+
+```sh
+compiler/target/x86_64-pc-windows-gnu/release/vesper.exe engine engine/starter/project.vspep
+# or directly:
+engine/vesper-engine.exe --project engine/starter/project.vspep
+# render the real Studio window to a PNG (testing):
+engine/vesper-engine.exe --project examples/06_voxel_sandbox/project.vspep --screenshot shot.png --size 1600x1000
 ```
 
 ### 17.6 Rebuild installers

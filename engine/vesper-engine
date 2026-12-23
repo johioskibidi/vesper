@@ -1,0 +1,35 @@
+#!/bin/sh
+# Vesper Engine launcher (Linux and other Unix-like systems).
+# Starts the Kotlin desktop Studio with the bundled runtime (or Java from PATH).
+SELF="$0"
+if command -v readlink >/dev/null 2>&1; then
+  RESOLVED="$(readlink -f "$SELF" 2>/dev/null || true)"
+  if [ -n "$RESOLVED" ]; then SELF="$RESOLVED"; fi
+fi
+DIR="$(cd "$(dirname "$SELF")" && pwd)"
+JAR=""
+for c in "$DIR/app/vesper-engine.jar" "$DIR/vesper-engine.jar" "$DIR/../app/vesper-engine.jar" "$DIR/../engine/vesper-engine.jar"; do
+  if [ -f "$c" ]; then JAR="$c"; break; fi
+done
+if [ -z "$JAR" ]; then
+  echo "vesper-engine: app/vesper-engine.jar was not found. Reinstall Vesper Engine." >&2
+  exit 1
+fi
+
+JAVA=""
+for j in "$DIR/runtime/bin/java" "$DIR/../runtime/bin/java" "${JAVA_HOME:-/nonexistent}/bin/java"; do
+  if [ -x "$j" ]; then JAVA="$j"; break; fi
+done
+if [ -z "$JAVA" ]; then
+  JAVA="$(command -v java 2>/dev/null || true)"
+fi
+if [ -z "$JAVA" ]; then
+  echo "vesper-engine: Java runtime not found. Reinstall Vesper Engine (it bundles a runtime) or install Java 17+." >&2
+  exit 1
+fi
+
+if [ -z "${VSP_VESPER_EXE:-}" ] && [ -x "$DIR/vesper" ]; then
+  export VSP_VESPER_EXE="$DIR/vesper"
+fi
+
+exec "$JAVA" --enable-native-access=ALL-UNNAMED -Dfile.encoding=UTF-8 -jar "$JAR" "$@"
