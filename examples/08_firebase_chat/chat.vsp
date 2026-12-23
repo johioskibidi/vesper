@@ -1,0 +1,101 @@
+// Chat logic for the Firebase chat example.
+
+import "firebase.vsp"
+
+var g_chat_mode = "demo"
+var g_chat_db_url = ""
+var g_chat_token = ""
+var g_chat_messages = new List<string>()
+
+fn chat_db_url() -> string {
+  return g_chat_db_url
+}
+
+fn chat_start() -> string {
+  g_chat_db_url = env("FIREBASE_DB_URL")
+  g_chat_token = env("FIREBASE_TOKEN")
+  g_chat_messages.clear()
+  if g_chat_db_url == "" {
+    g_chat_mode = "demo"
+    return "demo"
+  }
+  g_chat_mode = "firebase"
+  return "firebase"
+}
+
+fn chat_seed_demo() -> void {
+  g_chat_messages.clear()
+  g_chat_messages.push("Nova: Welcome to #general 👋")
+  g_chat_messages.push("Builder: This demo runs offline. Set FIREBASE_DB_URL for live data.")
+  g_chat_messages.push("PixelFox: LAN games tonight at 8?")
+}
+
+fn chat_send(user: string, text: string) -> string {
+  let msg = "{\"user\":\"" + jsonescape(user) + "\",\"text\":\"" + jsonescape(text) + "\",\"at\":" + str(clock()) + "}"
+  if g_chat_mode == "demo" {
+    g_chat_messages.push(user + ": " + text)
+    return "saved locally (demo mode)"
+  }
+  let raw = trim(firebase_get(g_chat_db_url, "messages", g_chat_token))
+  var arr = "[]"
+  if startswith(raw, "[") && endswith(raw, "]") {
+    arr = raw
+  }
+  var updated = ""
+  if arr == "[]" {
+    updated = "[" + msg + "]"
+  } else {
+    updated = substr(arr, 0, len(arr) - 1) + "," + msg + "]"
+  }
+  let res = firebase_set(g_chat_db_url, "messages", g_chat_token, updated)
+  if res == "" {
+    return "network error: could not reach Firebase"
+  }
+  return "sent to Firebase"
+}
+
+fn chat_render_text() -> string {
+  if g_chat_mode == "demo" {
+    if g_chat_messages.len() == 0 {
+      chat_seed_demo()
+    }
+    return g_chat_messages.join("\n")
+  }
+  let raw = httprequest("GET", fb_url(g_chat_db_url, "messages", g_chat_token), fb_headers(), "")
+  if trim(raw) == "" || trim(raw) == "null" {
+    return "(no messages yet — be the first to say hello)"
+  }
+  let n = jsonarraylen(raw, "")
+  if n == 0 {
+    return "(no messages yet — be the first to say hello)"
+  }
+  let arr = jsonget(raw, "")
+  var out = ""
+  var i = 0
+  while i < n {
+    let item = jsonarrayget(arr, i)
+    var u = jsonstr(item, "user")
+    let t = jsonstr(item, "text")
+    if u == "" {
+      u = "guest"
+    }
+    if i > 0 {
+      out = out + "\n"
+    }
+    out = out + u + ": " + t
+    i = i + 1
+  }
+  return out
+}
+
+fn send_from_ui() -> void {
+  let text = trim(inputvalue(chat_input))
+  if text == "" {
+    print("[chat] message is empty")
+    return
+  }
+  let res = chat_send("Builder", text)
+  print("[chat] " + res + " -> " + text)
+  settext(chat_box, chat_render_text())
+  settext(chat_input, "")
+}

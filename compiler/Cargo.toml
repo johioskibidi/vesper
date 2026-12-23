@@ -1,0 +1,20 @@
+[package]
+name = "vesper"
+version = "0.1.0"
+edition = "2021"
+description = "Vesper — a zero-interpreter, ahead-of-time native programming language and toolchain"
+license = "MIT"
+authors = ["Vesper Language Contributors"]
+
+[[bin]]
+name = "vesper"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[dependencies]

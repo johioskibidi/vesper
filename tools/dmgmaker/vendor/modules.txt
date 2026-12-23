@@ -1,0 +1,13 @@
+# github.com/leaanthony/dmg v0.0.0-20260731075144-3d3581c3dfa3
+## explicit; go 1.24.0
+github.com/leaanthony/dmg/dmg
+github.com/leaanthony/dmg/dsstore
+github.com/leaanthony/dmg/hfsplus
+github.com/leaanthony/dmg/icns
+github.com/leaanthony/dmg/udif
+# golang.org/x/sys v0.41.0
+## explicit; go 1.24.0
+golang.org/x/sys/unix
+# howett.net/plist v1.0.1
+## explicit; go 1.12
+howett.net/plist

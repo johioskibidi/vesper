@@ -1,0 +1,13 @@
+// Helpers for the Files & Network example.
+
+fn demo_folder() -> string {
+  let t = env("TEMP")
+  if t != "" {
+    return t
+  }
+  let t2 = env("TMPDIR")
+  if t2 != "" {
+    return t2
+  }
+  return "."
+}

@@ -1,0 +1,5 @@
+[project]
+name = Hello Math
+entry = main.vsp
+version = 0.1.0
+scripts = main.vsp

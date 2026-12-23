@@ -1,0 +1,9 @@
+[project]
+name = Simple Web Browser
+entry = main.vsp
+version = 0.1.0
+scripts = main.vsp
+
+[window]
+width = 1120
+height = 700

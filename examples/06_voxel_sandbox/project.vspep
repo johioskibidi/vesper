@@ -1,0 +1,9 @@
+[project]
+name = Voxel Sandbox
+entry = src/main.vsp
+version = 0.1.0
+scripts = src/main.vsp, src/world.vsp
+
+[window]
+width = 1280
+height = 720

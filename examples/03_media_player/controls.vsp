@@ -1,0 +1,48 @@
+// Media actions and UI for the media player example.
+
+let COVER = "assets/cover.png"
+let THEME = "assets/theme.mp3"
+let CLIP = "assets/demo.mp4"
+
+fn show_cover() {
+  print("[player] loading cover image: " + COVER)
+  playimage(COVER)
+}
+
+fn play_theme() {
+  print("[player] playing audio: " + THEME)
+  playaudio(THEME)
+}
+
+fn play_clip() {
+  print("[player] playing video: " + CLIP)
+  playvideo(CLIP)
+}
+
+fn on_play_pause() {
+  print("[event] Play/Pause")
+  play_theme()
+}
+
+fn on_restart() {
+  print("[event] Restart clip")
+  play_clip()
+}
+
+fn build_player_ui() {
+  frame(0, 0, 960, 64, "#0b1222")
+  label("Vesper Media Player", 24, 16, 24, "#f8fafc", 360, 34)
+  label("Images · Audio · Video", 700, 22, 14, "#93c5fd", 230, 24)
+
+  frame(28, 92, 560, 340, "#111c33")
+  label("Now playing: Vesper Theme", 48, 108, 20, "#ffffff", 420, 32)
+  label("Video area — playvideo() opens the clip with the system player.", 48, 150, 15, "#9fb3d1", 500, 28)
+  label("Headless mode logs media actions in the terminal.", 48, 184, 15, "#9fb3d1", 500, 28)
+
+  frame(616, 92, 316, 340, "#111c33")
+  label("Playlist", 636, 108, 20, "#ffffff", 240, 30)
+  textbox("1. Vesper Theme (audio)\n2. Demo Clip (video)\n3. Cover Art (image)", 636, 148, 276, 140, true)
+  button("Play / Pause", 636, 306, 130, 42, on_play_pause, "#2563eb", "#ffffff")
+  button("Restart clip", 782, 306, 130, 42, on_restart, "#7c3aed", "#ffffff")
+  button("Show cover", 636, 362, 276, 40, show_cover, "#0f766e", "#ffffff")
+}

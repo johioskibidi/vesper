@@ -1,0 +1,17 @@
+[package]
+name = "vesper-installer-stub"
+version = "0.1.0"
+edition = "2021"
+description = "Self-extracting Windows installer engine for Vesper-built apps"
+license = "MIT"
+
+[[bin]]
+name = "vesper-installer-stub"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

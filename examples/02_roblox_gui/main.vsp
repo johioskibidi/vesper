@@ -1,0 +1,15 @@
+// Example 02 — Roblox-style game GUI.
+// Run normally to open the native Windows GUI, or --headless to see every widget in the terminal:
+//   vesper run examples/02_roblox_gui/project.vspep
+//   vesper run examples/02_roblox_gui/project.vspep --headless
+
+import "gui.vsp"
+
+ui = enabled
+fullscreentoggle(f11) = true
+
+window("Roblox-style GUI Demo", 1000, 640)
+build_hud()
+
+// Simulate a click so the example also prints something in headless mode.
+on_play_clicked()

@@ -1,0 +1,549 @@
+// Vesper Engine v0.1.0 — project studio server, written in Vesper.
+// Serves the Studio UI, project files, headless run/build actions, and the AI proxy.
+
+import "util.vsp"
+import "ai.vsp"
+
+const ENGINE_VERSION = "0.1.0"
+
+var g_project_path = ""
+var g_project_dir = ""
+var g_project_name = "Vesper Project"
+var g_project_version = "0.1.0"
+var g_entry = "main.vsp"
+var g_win_w = 1280
+var g_win_h = 720
+var g_scripts = new List<string>()
+var g_studio_html = ""
+var g_port = 4317
+var g_dev = false
+var g_server_url = ""
+
+fn err_json(msg: string) -> string {
+  return ai_err_json(msg)
+}
+
+fn add_script_if_new(name: string) -> bool {
+  var has = false
+  var i = 0
+  while i < g_scripts.len() {
+    if g_scripts.get(i) == name {
+      has = true
+    }
+    i = i + 1
+  }
+  if !has {
+    g_scripts.push(name)
+    return true
+  }
+  return false
+}
+
+fn refresh_scripts() -> void {
+  if g_entry != "" {
+    add_script_if_new(g_entry)
+  }
+  let root_files = split(listdir(g_project_dir), "\n")
+  var i = 0
+  while i < root_files.len() {
+    let nm = trim(root_files.get(i))
+    if endswith(lower(nm), ".vsp") {
+      add_script_if_new(nm)
+    }
+    i = i + 1
+  }
+  let src_dir = g_project_dir + "/src"
+  let src_files = split(listdir(src_dir), "\n")
+  var j = 0
+  while j < src_files.len() {
+    let nm2 = trim(src_files.get(j))
+    if endswith(lower(nm2), ".vsp") {
+      add_script_if_new("src/" + nm2)
+    }
+    j = j + 1
+  }
+}
+
+fn reset_project_defaults() -> void {
+  g_project_name = "Vesper Project"
+  g_project_version = "0.1.0"
+  g_entry = "main.vsp"
+  g_win_w = 1280
+  g_win_h = 720
+  g_scripts.clear()
+}
+
+fn load_project(path: string) -> void {
+  reset_project_defaults()
+  if path == "" {
+    g_project_dir = cwd()
+    g_project_path = ""
+    refresh_scripts()
+    return
+  }
+  g_project_path = replace(path, "\\", "/")
+  g_project_dir = path_dir(g_project_path)
+  let text = readfile(g_project_path)
+  if text == "" {
+    refresh_scripts()
+    return
+  }
+  let lines = split(text, "\n")
+  var section = ""
+  var saw_entry = false
+  var i = 0
+  while i < lines.len() {
+    let line = trim(lines.get(i))
+    if len(line) > 0 {
+      let is_comment = startswith(line, "#") || startswith(line, "//")
+      if !is_comment {
+        if startswith(line, "[") && endswith(line, "]") {
+          section = lower(trim(substr(line, 1, len(line) - 2)))
+        } else {
+          let eq = indexof(line, "=")
+          if eq > 0 {
+            let key = lower(trim(substr(line, 0, eq)))
+            let val = trim(substr(line, eq + 1, len(line) - eq - 1))
+            if section == "project" {
+              if key == "name" {
+                let v = strip_quotes(val)
+                if v != "" {
+                  g_project_name = v
+                }
+              }
+              if key == "entry" {
+                let v2 = strip_quotes(val)
+                if v2 != "" {
+                  g_entry = replace(v2, "\\", "/")
+                  saw_entry = true
+                }
+              }
+              if key == "version" {
+                let v3 = strip_quotes(val)
+                if v3 != "" {
+                  g_project_version = v3
+                }
+              }
+              if key == "scripts" {
+                var inner = val
+                if startswith(inner, "[") && endswith(inner, "]") {
+                  inner = substr(inner, 1, len(inner) - 2)
+                }
+                let items = split(inner, ",")
+                var k = 0
+                while k < items.len() {
+                  let nm = replace(strip_quotes(items.get(k)), "\\", "/")
+                  if nm != "" {
+                    add_script_if_new(nm)
+                  }
+                  k = k + 1
+                }
+              }
+            }
+            if section == "window" {
+              if key == "width" {
+                let w = int(val)
+                if w > 0 {
+                  g_win_w = w
+                }
+              }
+              if key == "height" {
+                let h = int(val)
+                if h > 0 {
+                  g_win_h = h
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    i = i + 1
+  }
+  if !saw_entry {
+    if fileexists(g_project_dir + "/src/main.vsp") {
+      g_entry = "src/main.vsp"
+    } else if fileexists(g_project_dir + "/main.vsp") {
+      g_entry = "main.vsp"
+    }
+  }
+  refresh_scripts()
+  if g_scripts.len() == 0 {
+    g_scripts.push(g_entry)
+  }
+}
+
+fn project_json() -> string {
+  var arr = ""
+  var i = 0
+  while i < g_scripts.len() {
+    if i > 0 {
+      arr = arr + ","
+    }
+    arr = arr + "\"" + jsonescape(g_scripts.get(i)) + "\""
+    i = i + 1
+  }
+  var out = "{\"ok\":true,\"name\":\"" + jsonescape(g_project_name) + "\""
+  out = out + ",\"version\":\"" + jsonescape(g_project_version) + "\""
+  out = out + ",\"entry\":\"" + jsonescape(g_entry) + "\""
+  out = out + ",\"path\":\"" + jsonescape(g_project_path) + "\""
+  out = out + ",\"dir\":\"" + jsonescape(g_project_dir) + "\""
+  out = out + ",\"scripts\":[" + arr + "]"
+  out = out + ",\"window\":{\"width\":" + str(g_win_w) + ",\"height\":" + str(g_win_h) + "}}"
+  return out
+}
+
+fn health_json() -> string {
+  var mode = "production"
+  if g_dev {
+    mode = "development"
+  }
+  var out = "{\"ok\":true,\"engine\":\"Vesper Engine\",\"version\":\"" + ENGINE_VERSION + "\""
+  out = out + ",\"mode\":\"" + mode + "\",\"aot\":true"
+  out = out + ",\"project\":\"" + jsonescape(g_project_name) + "\""
+  out = out + ",\"port\":" + str(g_port)
+  out = out + ",\"ai\":{\"openai\":true,\"anthropic\":true,\"reasoning\":[\"low\",\"medium\",\"high\",\"deep\"]}"
+  return out + "}"
+}
+
+fn json_unquote(raw: string) -> string {
+  if startswith(raw, "\"") {
+    return jsonstr("{\"v\":" + raw + "}", "v")
+  }
+  return raw
+}
+
+fn handle_read_file(rel0: string) -> string {
+  let rel = replace(rel0, "\\", "/")
+  if !safe_rel_path(rel) {
+    return err_json("Invalid file path.")
+  }
+  let p = g_project_dir + "/" + rel
+  if !fileexists(p) {
+    return err_json("File not found: " + rel)
+  }
+  let content = readfile(p)
+  return "{\"ok\":true,\"path\":\"" + jsonescape(rel) + "\",\"content\":\"" + jsonescape(content) + "\"}"
+}
+
+fn handle_write_file(body: string) -> string {
+  let rel = replace(jsonstr(body, "path"), "\\", "/")
+  if !safe_rel_path(rel) {
+    return err_json("Invalid file path. Use a relative path inside the project.")
+  }
+  let p = g_project_dir + "/" + rel
+  let ok = writefile(p, jsonstr(body, "content"))
+  if !ok {
+    return err_json("Could not write " + rel + " (check folder permissions).")
+  }
+  if endswith(lower(rel), ".vsp") {
+    add_script_if_new(rel)
+  }
+  return "{\"ok\":true,\"path\":\"" + jsonescape(rel) + "\"}"
+}
+
+fn handle_save_project(body: string) -> string {
+  let nm = jstr_or(body, "name", g_project_name)
+  if trim(nm) != "" {
+    g_project_name = trim(nm)
+  }
+  let ep = jstr_or(body, "entry", g_entry)
+  let ep2 = replace(ep, "\\", "/")
+  if safe_rel_path(ep2) {
+    g_entry = ep2
+  }
+  let ver = jstr_or(body, "version", g_project_version)
+  if trim(ver) != "" {
+    g_project_version = trim(ver)
+  }
+  g_win_w = jint_or(body, "window.width", g_win_w)
+  g_win_h = jint_or(body, "window.height", g_win_h)
+  let n = jsonarraylen(body, "scripts")
+  if n > 0 {
+    let raw = jsonget(body, "scripts")
+    g_scripts.clear()
+    var i = 0
+    while i < n {
+      let item = json_unquote(jsonarrayget(raw, i))
+      let rel = replace(item, "\\", "/")
+      if rel != "" {
+        add_script_if_new(rel)
+      }
+      i = i + 1
+    }
+    let save_list = g_scripts.join(", ")
+    refresh_scripts()
+    // Keep the declared list in g_scripts; refresh_scripts only appends newly discovered files.
+    if save_list == "" {
+      // nothing extra
+    }
+  } else {
+    refresh_scripts()
+  }
+  if g_project_path == "" {
+    g_project_path = g_project_dir + "/project.vspep"
+  }
+  var lines = "# Vesper Engine project — edit in Studio or with a text editor.\n"
+  lines = lines + "[project]\n"
+  lines = lines + "name = " + g_project_name + "\n"
+  lines = lines + "entry = " + g_entry + "\n"
+  lines = lines + "version = " + g_project_version + "\n"
+  lines = lines + "scripts = " + g_scripts.join(", ") + "\n"
+  lines = lines + "\n[window]\n"
+  lines = lines + "width = " + str(g_win_w) + "\n"
+  lines = lines + "height = " + str(g_win_h) + "\n"
+  let ok = writefile(g_project_path, lines)
+  if !ok {
+    return err_json("Could not save project file " + g_project_path)
+  }
+  return project_json()
+}
+
+fn vesper_exe() -> string {
+  let e = env("VSP_VESPER_EXE")
+  if e != "" {
+    return e
+  }
+  let a = appdir()
+  if fileexists(a + "/vesper.exe") {
+    return a + "/vesper.exe"
+  }
+  if fileexists(a + "/vesper") {
+    return a + "/vesper"
+  }
+  return "vesper"
+}
+
+fn shell_cd_prefix() -> string {
+  if env("OS") != "" {
+    return "cd /d \"" + g_project_dir + "\" && "
+  }
+  return "cd \"" + g_project_dir + "\" && "
+}
+
+fn handle_run(body: string) -> string {
+  let raw_entry = jstr_or(body, "entry", g_entry)
+  let entry = replace(raw_entry, "\\", "/")
+  if !safe_rel_path(entry) {
+    return err_json("Invalid entry file.")
+  }
+  let cmd = shell_cd_prefix() + "\"" + vesper_exe() + "\" run \"" + entry + "\" --headless 2>&1"
+  let out = shelloutput(cmd)
+  let bad = contains(out, "failed") || contains(out, "error:") || contains(out, "Error:")
+  let ok = !bad
+  var res = "{\"ok\":" + bstr(ok) + ",\"entry\":\"" + jsonescape(entry) + "\""
+  res = res + ",\"output\":\"" + jsonescape(out) + "\""
+  res = res + ",\"command\":\"" + jsonescape(cmd) + "\"}"
+  return res
+}
+
+fn handle_build(body: string) -> string {
+  let raw_entry = jstr_or(body, "entry", g_entry)
+  let entry = replace(raw_entry, "\\", "/")
+  if !safe_rel_path(entry) {
+    return err_json("Invalid entry file.")
+  }
+  let nm = replace(g_project_name, "\"", "'")
+  let pkg = pkg_from_name(g_project_name)
+  let cmd = shell_cd_prefix() + "\"" + vesper_exe() + "\" compile \"" + entry + "\" --name \"" + nm + "\" --package " + pkg + " --out \"build\" --no-prompt 2>&1"
+  let out = shelloutput(cmd)
+  let bad = contains(out, "failed") || contains(out, "error:")
+  let ok = !bad
+  var res = "{\"ok\":" + bstr(ok) + ",\"entry\":\"" + jsonescape(entry) + "\""
+  res = res + ",\"package\":\"" + jsonescape(pkg) + "\""
+  res = res + ",\"outDir\":\"" + jsonescape(g_project_dir + "/build") + "\""
+  res = res + ",\"output\":\"" + jsonescape(out) + "\"}"
+  return res
+}
+
+fn json_response(payload: string) -> string {
+  return "200 application/json\n" + payload
+}
+
+fn not_found() -> string {
+  return "404 application/json\n{\"ok\":false,\"error\":\"Not found\"}"
+}
+
+fn handle(req: string) -> string {
+  let method = http_method(req)
+  let path = http_path(req)
+  if method == "OPTIONS" {
+    return "204 text/plain\n"
+  }
+  if method == "GET" {
+    if path == "/" || path == "/index.html" {
+      if g_studio_html == "" {
+        return "500 text/html\n<h1>Vesper Engine</h1><p>Studio UI is missing. Reinstall Vesper Engine or set VSP_STUDIO to studio/index.html.</p>"
+      }
+      return "200 text/html; charset=utf-8\n" + g_studio_html
+    }
+    if path == "/api/health" {
+      return json_response(health_json())
+    }
+    if path == "/api/project" {
+      return json_response(project_json())
+    }
+    if path == "/api/file" {
+      let rel = query_param(http_query(req), "path")
+      return json_response(handle_read_file(rel))
+    }
+    if path == "/favicon.ico" {
+      return "204 text/plain\n"
+    }
+    return not_found()
+  }
+  if method == "POST" {
+    let body = http_body(req)
+    if path == "/api/file" {
+      return json_response(handle_write_file(body))
+    }
+    if path == "/api/file/read" {
+      return json_response(handle_read_file(jsonstr(body, "path")))
+    }
+    if path == "/api/project" {
+      return json_response(handle_save_project(body))
+    }
+    if path == "/api/run" {
+      return json_response(handle_run(body))
+    }
+    if path == "/api/build" {
+      return json_response(handle_build(body))
+    }
+    if path == "/api/ai/models" {
+      return json_response(ai_models_result(body))
+    }
+    if path == "/api/ai/chat" {
+      return json_response(ai_chat_result(body))
+    }
+    return not_found()
+  }
+  return not_found()
+}
+
+fn find_studio_html() -> string {
+  let envp = env("VSP_STUDIO")
+  if envp != "" {
+    let t = readfile(envp)
+    if t != "" {
+      return t
+    }
+  }
+  let a = appdir()
+  let c = cwd()
+  var cands = new List<string>()
+  cands.push(a + "/studio/index.html")
+  cands.push(a + "/../studio/index.html")
+  cands.push(a + "/engine/studio/index.html")
+  cands.push(c + "/engine/studio/index.html")
+  cands.push(c + "/studio/index.html")
+  cands.push(c + "/../studio/index.html")
+  var i = 0
+  while i < cands.len() {
+    let p = cands.get(i)
+    if fileexists(p) {
+      let t = readfile(p)
+      if t != "" {
+        return t
+      }
+    }
+    i = i + 1
+  }
+  return ""
+}
+
+fn print_usage() -> void {
+  print("Vesper Engine " + ENGINE_VERSION)
+  print("Usage: vesper-engine [project.vspep] [--project PATH] [--port N] [--no-open] [--dev]")
+  print("Serves Vesper Engine Studio at http://127.0.0.1:PORT (default 4317).")
+}
+
+// ---------------- startup ----------------
+
+var arg_i = 1
+var project_arg = ""
+var no_open = false
+var port_arg = 0
+var show_help = false
+while arg_i < argcount() {
+  let a = arg(arg_i)
+  if a == "--project" || a == "-p" {
+    arg_i = arg_i + 1
+    if arg_i < argcount() {
+      project_arg = arg(arg_i)
+    }
+  } else if a == "--port" {
+    arg_i = arg_i + 1
+    if arg_i < argcount() {
+      port_arg = int(arg(arg_i))
+    }
+  } else if a == "--no-open" {
+    no_open = true
+  } else if a == "--dev" {
+    g_dev = true
+  } else if a == "--help" || a == "-h" {
+    show_help = true
+  } else if !startswith(a, "--") && project_arg == "" {
+    project_arg = a
+  }
+  arg_i = arg_i + 1
+}
+
+if show_help {
+  print_usage()
+  exit(0)
+}
+
+if port_arg > 0 {
+  g_port = port_arg
+}
+let env_port = env("VSP_ENGINE_PORT")
+if env_port != "" && port_arg <= 0 {
+  let ep = int(env_port)
+  if ep > 0 {
+    g_port = ep
+  }
+}
+if env("VSP_DEV") == "1" || env("VSP_DEV") == "true" {
+  g_dev = true
+}
+if project_arg == "" {
+  project_arg = env("VSP_ENGINE_PROJECT")
+}
+if project_arg == "" {
+  if fileexists(cwd() + "/project.vspep") {
+    project_arg = cwd() + "/project.vspep"
+  } else if fileexists(cwd() + "/engine/starter/project.vspep") {
+    project_arg = cwd() + "/engine/starter/project.vspep"
+  }
+}
+load_project(project_arg)
+g_studio_html = find_studio_html()
+g_server_url = "http://127.0.0.1:" + str(g_port) + "/"
+
+print("")
+print("  VESPER ENGINE v" + ENGINE_VERSION)
+print("  Studio:   " + g_server_url)
+print("  Project:  " + g_project_name + "  [" + g_entry + "]")
+if g_project_path != "" {
+  print("  File:     " + g_project_path)
+} else {
+  print("  Folder:   " + g_project_dir)
+}
+if g_dev {
+  print("  Mode:     development")
+}
+if g_studio_html == "" {
+  print("  Warning:  studio/index.html was not found (set VSP_STUDIO).")
+}
+print("  AI:       OpenAI + Anthropic compatible | reasoning low/medium/high/deep")
+print("  Press Ctrl+C to stop.")
+print("")
+
+if !no_open {
+  let th = spawn(fn() {
+    sleep(800)
+    openurl(g_server_url)
+  })
+  await th
+}
+httpserve(g_port, handle)

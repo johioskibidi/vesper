@@ -1,0 +1,9 @@
+[project]
+name = Firebase Chat
+entry = main.vsp
+version = 0.1.0
+scripts = main.vsp, chat.vsp
+
+[window]
+width = 1100
+height = 720

@@ -1,0 +1,67 @@
+// Voxel world data for the 2D isometric sandbox.
+
+var world_w = 8
+var world_h = 8
+var heights = new List<int>()
+
+fn build_world() -> void {
+  heights.clear()
+  var z = 0
+  while z < world_h {
+    var x = 0
+    while x < world_w {
+      let h = (x * 3 + z * 5 + x * z) % 4 + 1
+      heights.push(h)
+      x = x + 1
+    }
+    z = z + 1
+  }
+}
+
+fn in_bounds(x: int, z: int) -> bool {
+  return x >= 0 && x < world_w && z >= 0 && z < world_h
+}
+
+fn height_at(x: int, z: int) -> int {
+  if !in_bounds(x, z) {
+    return 0
+  }
+  return heights.get(z * world_w + x)
+}
+
+fn raise_at(x: int, z: int) -> int {
+  if !in_bounds(x, z) {
+    return 0
+  }
+  let idx = z * world_w + x
+  let next = heights.get(idx) + 1
+  if next > 7 {
+    heights.set(idx, 1)
+    return 1
+  }
+  heights.set(idx, next)
+  return next
+}
+
+fn lower_at(x: int, z: int) -> int {
+  if !in_bounds(x, z) {
+    return 0
+  }
+  let idx = z * world_w + x
+  var next = heights.get(idx) - 1
+  if next < 1 {
+    next = 1
+  }
+  heights.set(idx, next)
+  return next
+}
+
+fn world_total_blocks() -> int {
+  var total = 0
+  var i = 0
+  while i < heights.len() {
+    total = total + heights.get(i)
+    i = i + 1
+  }
+  return total
+}

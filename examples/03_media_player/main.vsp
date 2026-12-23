@@ -1,0 +1,17 @@
+// Example 03 — media player with playvideo, playaudio, and playimage.
+// Supply your own files in assets/ (or change the paths to URLs).
+// Headless mode prints the media actions instead of opening the OS player:
+//   vesper run examples/03_media_player/project.vspep --headless
+
+import "controls.vsp"
+
+ui = enabled
+fullscreentoggle(f11) = true
+
+window("Vesper Media Player", 960, 600)
+build_player_ui()
+
+// Demo playback (headless prints [media] open ...).
+show_cover()
+play_theme()
+play_clip()

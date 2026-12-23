@@ -1,0 +1,116 @@
+interface Named {
+  fn label() -> string
+}
+
+struct Point {
+  x: float
+  y: float
+}
+
+class Animal {
+  name: string = "?"
+  fn init(name: string) { self.name = name }
+  fn speak() -> string { return self.name + " makes a sound" }
+}
+
+class Dog extends Animal implements Named {
+  fn init(name: string) { self.name = name }
+  fn speak() -> string { return self.name + " barks" }
+  fn label() -> string { return "dog:" + self.name }
+}
+
+fn identity<T>(x: T) -> T { return x }
+
+async fn slow_square(x: int) -> int {
+  sleep(20)
+  return x * x
+}
+
+fn add(a: int, b: int = 10) -> int { return a + b }
+
+fn on_ping() { print("pong from callback") }
+
+let p = Point { x = 1.5, y = 2.0 }
+print(p.x + p.y)
+let d = new Dog("Rex")
+print(d.speak())
+print(d.label())
+print(d.name)
+print(identity<int>(7) + 1)
+print(identity("vesper"))
+print(add(5))
+print(add(b = 3, a = 4))
+
+let nums = new List<int>()
+nums.push(10)
+nums.push(20)
+nums.push(30)
+print(nums.len())
+print(nums.get(1))
+nums.set(1, 99)
+print(nums[1])
+for i in 0..3 {
+  print(i)
+}
+for i in 0..=2 {
+  print(100 + i)
+}
+let names = new List<string>()
+names.push("a")
+names.push("b")
+print(names.join("-"))
+
+let who = "Vesper"
+print("Hello, ${who}! 2+2=${2 + 2}")
+
+let data = "one,two,three"
+print(split(data, ",").len())
+print(upper(data))
+print(sha256("abc"))
+print(base64encode("hello"))
+print(base64decode("aGVsbG8="))
+print(jsonget("{\"a\":{\"b\":[10,20,30]}}", "a.b[2]"))
+print(jsonint("{\"a\":{\"b\":[10,20,30]}}", "a.b[1]"))
+let arr = [3, 6, 9]
+print(arr[2])
+arr[0] = 5
+print(arr[0] + len(arr))
+
+unsafe {
+  let ptr: *int = alloc(8) as *int
+  *ptr = 12345
+  print(*ptr)
+  free(ptr)
+}
+
+let task = slow_square(9)
+print("waiting")
+print(await task)
+print(await slow_square(5))
+
+let th = spawn(fn() -> int {
+  sleep(10)
+  return 42
+})
+print(await th)
+
+var counter = 0
+var m = mutex()
+let t1 = spawn(fn() {
+  var i = 0
+  while i < 1000 {
+    lock(m)
+    counter = counter + 1
+    unlock(m)
+    i = i + 1
+  }
+})
+await t1
+print(counter)
+
+ui = enabled
+fullscreentoggle(f11) = true
+window("Test", 800, 600)
+label("Hi", 20, 20)
+button("Click", 20, 60, 160, 40, on_ping)
+on_ping()

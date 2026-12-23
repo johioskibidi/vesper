@@ -1,0 +1,87 @@
+// Vesper standard library: Firebase REST helpers (Auth + Realtime Database).
+// These helpers use plain HTTPS through the Vesper runtime, so they work on
+// Windows, Linux, and macOS without any external packages.
+//
+// Setup:
+//   1. Create a Firebase project and a Realtime Database.
+//   2. Put your Database URL (for example https://my-app-default-rtdb.firebaseio.com)
+//      and, if your rules require auth, an ID token or database secret.
+//   3. Call the functions below from your Vesper app.
+//
+// Note: Realtime Database here is REST polling, not a WebSocket subscription.
+// For strict realtime streams, add a WebSocket client or a native SDK bridge.
+
+fn fb_trim_slashes(s: string) -> string {
+  var t = trim(s)
+  while endswith(t, "/") {
+    t = substr(t, 0, len(t) - 1)
+  }
+  while startswith(t, "/") {
+    t = substr(t, 1, len(t) - 1)
+  }
+  return t
+}
+
+fn fb_url(base: string, path: string, token: string) -> string {
+  let b = fb_trim_slashes(base)
+  let p = fb_trim_slashes(path)
+  var u = b
+  if p == "" {
+    u = u + "/.json"
+  } else {
+    u = u + "/" + p + ".json"
+  }
+  if token != "" {
+    u = u + "?auth=" + urlencode(token)
+  }
+  return u
+}
+
+fn fb_headers() -> string {
+  return "Content-Type: application/json"
+}
+
+// Write a new child (Firebase generates a key) and return the response JSON.
+fn firebase_push(base: string, path: string, token: string, body_json: string) -> string {
+  return httprequest("POST", fb_url(base, path, token), fb_headers(), body_json)
+}
+
+// Read a path. Returns the raw JSON body.
+fn firebase_get(base: string, path: string, token: string) -> string {
+  return httprequest("GET", fb_url(base, path, token), fb_headers(), "")
+}
+
+// Replace the value at a path.
+fn firebase_set(base: string, path: string, token: string, body_json: string) -> string {
+  return httprequest("PUT", fb_url(base, path, token), fb_headers(), body_json)
+}
+
+// Merge fields into the value at a path.
+fn firebase_update(base: string, path: string, token: string, body_json: string) -> string {
+  return httprequest("PATCH", fb_url(base, path, token), fb_headers(), body_json)
+}
+
+// Delete a path.
+fn firebase_delete(base: string, path: string, token: string) -> string {
+  return httprequest("DELETE", fb_url(base, path, token), fb_headers(), "")
+}
+
+// Create a Firebase Auth user with email and password.
+// Returns raw JSON that includes idToken and localId on success.
+fn firebase_signup(api_key: string, email: string, password: string) -> string {
+  let url = "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + urlencode(api_key)
+  let body = "{\"email\":\"" + jsonescape(email) + "\",\"password\":\"" + jsonescape(password) + "\",\"returnSecureToken\":true}"
+  return httprequest("POST", url, fb_headers(), body)
+}
+
+// Sign in an existing Firebase Auth user.
+fn firebase_signin(api_key: string, email: string, password: string) -> string {
+  let url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + urlencode(api_key)
+  let body = "{\"email\":\"" + jsonescape(email) + "\",\"password\":\"" + jsonescape(password) + "\",\"returnSecureToken\":true}"
+  return httprequest("POST", url, fb_headers(), body)
+}
+
+// Read an ID token from a signup/signin response.
+fn firebase_token(auth_json: string) -> string {
+  return jsonstr(auth_json, "idToken")
+}

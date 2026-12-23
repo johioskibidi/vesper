@@ -1,0 +1,5 @@
+[project]
+name = Files and Network
+entry = main.vsp
+version = 0.1.0
+scripts = main.vsp, helpers.vsp

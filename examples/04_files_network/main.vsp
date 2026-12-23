@@ -1,0 +1,55 @@
+// Example 04 — files, strings, crypto, JSON, and HTTP helpers.
+// Offline demo by default. Pass a URL after -- to fetch it:
+//   vesper run examples/04_files_network/project.vspep --headless
+//   vesper run examples/04_files_network/project.vspep --headless -- https://example.com
+
+import "helpers.vsp"
+
+let folder = demo_folder()
+let note = folder + "/vesper_note.txt"
+
+print("=== Files & Network demo ===")
+print("Working folder: " + folder)
+
+writefile(note, "Vesper file demo\n")
+appendfile(note, "Line two\n")
+appendfile(note, "Line three\n")
+
+print("readfile ->")
+print(readfile(note))
+print("fileexists: " + str(fileexists(note)))
+
+let files = split(listdir(folder), "\n")
+var count = 0
+var i = 0
+while i < files.len() {
+  if contains(files.get(i), "vesper_") {
+    count = count + 1
+  }
+  i = i + 1
+}
+print("Matching files in folder: " + str(count))
+
+print("sha256(abc) = " + sha256("abc"))
+print("base64(hello) = " + base64encode("hello"))
+print("base64 decode   = " + base64decode("aGVsbG8="))
+
+let json = "{\"user\":{\"name\":\"Nova\",\"level\":7},\"items\":[\"sword\",\"shield\",\"torch\"]}"
+print("json user name = " + jsonstr(json, "user.name"))
+print("json level     = " + str(jsonint(json, "user.level")))
+print("json item 1    = " + jsonarrayget(jsonget(json, "items"), 1))
+print("json escape    = " + jsonescape("say \"hi\""))
+
+if argcount() > 1 {
+  let url = arg(1)
+  print("Fetching " + url + " ...")
+  let body = httpget(url)
+  print("Received " + str(len(body)) + " bytes")
+  print(striptags(body))
+  let saved = downloadfile(url, folder + "/vesper_download.txt")
+  print("downloadfile saved to: " + saved)
+} else {
+  print("Tip: pass a URL after -- to try httpget(url), downloadfile(url, path), and striptags(html).")
+}
+
+print("delete temp file: " + str(deletefile(note)))

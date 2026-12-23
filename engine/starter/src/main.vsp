@@ -1,0 +1,25 @@
+// Starter Scene — Vesper Engine demo project (entry file).
+// Run it from Studio with Run (headless), or from a terminal:
+//   vesper run starter/project.vspep
+
+import "scene.vsp"
+
+ui = enabled
+fullscreentoggle(f11) = true
+game = enable
+
+let info = build_scene("Starter Island")
+print("=== Vesper Engine Starter Scene ===")
+print(scene_summary(info))
+print("Tip: open src/scene.vsp to edit the scene setup.")
+print("Press the button for a greeting.")
+
+fn on_hello() {
+  print("Hello from Vesper Engine! Your project is running.")
+}
+
+window("Starter Scene", 1280, 720)
+label("Starter Island", 24, 20, 28, "#f8fafc", 420, 40)
+label("Built with Vesper — UI, game canvas, LAN, and native AOT.", 24, 64, 16, "#94a3b8", 620, 28)
+button("Run project", 24, 110, 200, 44, on_hello, "#2563eb", "#ffffff")
+label(scene_summary(info), 24, 180, 15, "#cbd5e1", 720, 140)

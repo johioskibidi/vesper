@@ -1,0 +1,165 @@
+// Example 06 — Voxel Sandbox (2D canvas isometric renderer, Windows native gfx_*).
+// Run:  vesper run examples/06_voxel_sandbox/project.vspep
+// Headless smoke test: add --headless (renders one frame and prints a summary).
+//
+// Controls: W/A/S/D or arrow keys move the builder, Space raises the tile,
+// E lowers it, mouse click raises the tile under the cursor (approximate),
+// Esc closes the window.
+
+import "world.vsp"
+
+game = enable
+gfx_settitle("Vesper Voxel Sandbox — 2D isometric canvas")
+
+build_world()
+print("=== Vesper Voxel Sandbox ===")
+print("World: " + str(world_w) + "x" + str(world_h) + " | blocks: " + str(world_total_blocks()))
+
+var g_px = 3.0
+var g_pz = 3.0
+var g_time = 0.0
+var g_first_frame = true
+var g_last_raise = 0
+
+let TILE_W = 78.0
+let TILE_H = 39.0
+
+fn iso_x(wx: float, wz: float) -> float {
+  return 640.0 + (wx - wz) * (TILE_W * 0.5)
+}
+
+fn iso_y(wx: float, wz: float, wz_h: float) -> float {
+  return 300.0 + (wx + wz) * (TILE_H * 0.5) - (wz_h - 1.0) * 34.0
+}
+
+fn tile_left(wx: float, wz: float, h: float) -> float {
+  return iso_x(wx - 0.5, wz)
+}
+
+fn tile_right(wx: float, wz: float, h: float) -> float {
+  return iso_x(wx + 0.5, wz)
+}
+
+fn draw_block(wx: float, wz: float, h: float, top: string, left: string, right: string) -> void {
+  let cx = iso_x(wx, wz)
+  let cy = iso_y(wx, wz, h)
+  let hw = TILE_W * 0.5
+  let hh = TILE_H * 0.5
+  let drop = 26.0
+  // top diamond (two triangles)
+  gfx_poly(cx, cy - hh, cx + hw, cy, cx, cy + hh, top)
+  gfx_poly(cx, cy - hh, cx - hw, cy, cx, cy + hh, top)
+  // left side
+  gfx_poly(cx - hw, cy, cx, cy + hh, cx, cy + hh + drop, left)
+  gfx_poly(cx - hw, cy, cx - hw, cy + drop, cx, cy + hh + drop, left)
+  // right side
+  gfx_poly(cx + hw, cy, cx, cy + hh, cx, cy + hh + drop, right)
+  gfx_poly(cx + hw, cy, cx + hw, cy + drop, cx, cy + hh + drop, right)
+}
+
+fn draw_builder(px: float, pz: float) -> void {
+  let gh = height_at(int(px), int(pz))
+  let base_y = iso_y(px, pz, float(gh) + 1.0)
+  let cx = iso_x(px, pz)
+  let bob = sin(g_time * 3.0) * 4.0
+  let top_y = base_y - 58.0 + bob
+  // shadow
+  gfx_circle(cx, base_y + 8.0, 24.0, "#0b1222")
+  // body (stacked isometric cubes, simplified as boxes)
+  gfx_poly(cx, top_y - 18.0, cx + 20.0, top_y, cx, top_y + 18.0, "#fbbf24")
+  gfx_poly(cx, top_y - 18.0, cx - 20.0, top_y, cx, top_y + 18.0, "#f59e0b")
+  gfx_poly(cx - 20.0, top_y, cx, top_y + 18.0, cx, top_y + 50.0, "#d97706")
+  gfx_poly(cx + 20.0, top_y, cx, top_y + 18.0, cx, top_y + 50.0, "#b45309")
+  gfx_poly(cx - 20.0, top_y, cx - 20.0, top_y + 32.0, cx, top_y + 50.0, "#d97706")
+  gfx_poly(cx + 20.0, top_y, cx + 20.0, top_y + 32.0, cx, top_y + 50.0, "#b45309")
+  // head
+  gfx_circle(cx, top_y - 30.0 + bob * 0.4, 13.0, "#fde68a")
+}
+
+fn update(dt: float) -> void {
+  g_time = g_time + dt
+  gfx_clear("#070d1b")
+
+  // sky accents
+  gfx_circle(1040.0, 110.0, 54.0, "#1e3a8a")
+  gfx_circle(1040.0, 110.0, 30.0, "#fde68a")
+  gfx_circle(250.0, 90.0, 34.0, "#172554")
+
+  // ground plate
+  gfx_poly(640.0, 250.0, 640.0 + 390.0, 460.0, 640.0, 690.0, "#0f1b33")
+  gfx_poly(640.0, 250.0, 640.0 - 390.0, 460.0, 640.0, 690.0, "#0c162b")
+
+  // draw blocks back-to-front
+  var z = 0
+  while z < world_h {
+    var x = 0
+    while x < world_w {
+      let h = height_at(x, z)
+      let wx = float(x)
+      let wz = float(z)
+      var top = "#22c55e"
+      var left = "#166534"
+      var right = "#14532d"
+      let parity = (x + z) % 3
+      if parity == 0 {
+        top = "#4ade80"
+      }
+      if h >= 4 {
+        top = "#e2e8f0"
+        left = "#94a3b8"
+        right = "#64748b"
+      }
+      draw_block(wx, wz, float(h), top, left, right)
+      x = x + 1
+    }
+    z = z + 1
+  }
+
+  // input: move builder
+  let speed = 3.2 * dt
+  if gfx_key(w) || gfx_key(up) {
+    g_pz = max(0.0, g_pz - speed)
+  }
+  if gfx_key(s) || gfx_key(down) {
+    g_pz = min(7.0, g_pz + speed)
+  }
+  if gfx_key(a) || gfx_key(left) {
+    g_px = max(0.0, g_px - speed)
+  }
+  if gfx_key(d) || gfx_key(right) {
+    g_px = min(7.0, g_px + speed)
+  }
+  let tx = int(g_px + 0.5)
+  let tz = int(g_pz + 0.5)
+  if gfx_key(space) && g_last_raise == 0 {
+    let nh = raise_at(tx, tz)
+    print("[sandbox] raised tile " + str(tx) + "," + str(tz) + " to height " + str(nh))
+    g_last_raise = 1
+  }
+  if !gfx_key(space) {
+    g_last_raise = 0
+  }
+  if gfx_key(e) {
+    lower_at(tx, tz)
+  }
+
+  draw_builder(g_px, g_pz)
+
+  // HUD
+  gfx_text("VESPER VOXEL SANDBOX", 32.0, 28.0, 28.0, "#f8fafc")
+  gfx_text("WASD / arrows: move builder    Space: raise tile    E: lower tile", 32.0, 66.0, 16.0, "#93c5fd")
+  gfx_text("Blocks: " + str(world_total_blocks()) + "    Tile: " + str(tx) + "," + str(tz) + "    H=" + str(height_at(tx, tz)), 32.0, 96.0, 16.0, "#cbd5e1")
+  gfx_text("2D isometric canvas (gfx_* builtins) · not a 3D engine", 32.0, 672.0, 13.0, "#64748b")
+
+  if gfx_key(escape) {
+    gfx_quit()
+  }
+
+  if g_first_frame {
+    print("Frame 0 rendered: " + str(world_w * world_h) + " tiles, builder at " + str(tx) + "," + str(tz))
+    g_first_frame = false
+  }
+}
+
+gfx_loop(update)
+print("Sandbox closed. Total blocks: " + str(world_total_blocks()))

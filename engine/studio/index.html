@@ -1,0 +1,1402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vesper Engine — Studio</title>
+<style>
+:root{
+  --bg:#070b16; --bg2:#0b1120; --panel:#0e1628; --panel2:#111b31; --panel3:#0a1222;
+  --line:#1b2942; --line2:#243553; --text:#e6edf9; --muted:#8ea1c2; --dim:#5f7396;
+  --blue:#3b82f6; --sky:#38bdf8; --violet:#8b5cf6; --green:#34d399; --amber:#f59e0b; --red:#f87171;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
+  --sans:"Segoe UI",Inter,system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;overflow:hidden}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#22324f;border-radius:6px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+#app{height:100vh;display:flex;flex-direction:column;background:
+  radial-gradient(1200px 500px at 18% -10%,rgba(56,189,248,.08),transparent 60%),
+  radial-gradient(900px 500px at 85% 0%,rgba(139,92,246,.09),transparent 60%),var(--bg)}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;gap:18px;height:56px;padding:0 14px;background:linear-gradient(180deg,#101b32,#0b1324);border-bottom:1px solid var(--line);flex:0 0 auto}
+.brand{display:flex;align-items:center;gap:10px;min-width:250px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:18px;color:#04121f;background:linear-gradient(135deg,#67e8f9,#3b82f6 55%,#8b5cf6);box-shadow:0 0 22px rgba(59,130,246,.45),inset 0 0 0 1px rgba(255,255,255,.35)}
+.brand-title{font-weight:700;font-size:15px;letter-spacing:.2px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.ver{font-size:10px;font-weight:700;color:#7dd3fc;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);padding:1px 6px;border-radius:99px}
+.brand-sub{font-size:9px;color:var(--dim);letter-spacing:1.6px;margin-top:2px}
+.project-title{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);background:#0a1325;border-radius:9px;font-weight:600;font-size:12.5px;min-width:0;white-space:nowrap;overflow:hidden}
+.project-title .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);flex:0 0 auto}
+.badge{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:#c4b5fd;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.35);padding:2px 7px;border-radius:99px;font-weight:700}
+.badge.dev{color:#fcd34d;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.4)}
+.toolbar{margin-left:auto;display:flex;align-items:center;gap:7px}
+.tb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--line2);background:#0f1a30;color:#dbe6f8;font-weight:600;font-size:12px;transition:.15s}
+.tb:hover{border-color:#3b527e;background:#15233f;transform:translateY(-1px)}
+.tb:disabled{opacity:.5;cursor:wait;transform:none}
+.tb.primary{background:linear-gradient(135deg,#2563eb,#1d4ed8);border-color:#3b82f6;color:#fff;box-shadow:0 4px 16px rgba(37,99,235,.3)}
+.tb.primary:hover{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.tb.accent{background:linear-gradient(135deg,#6d28d9,#4f46e5);border-color:#8b5cf6;color:#fff;box-shadow:0 4px 16px rgba(109,40,217,.3)}
+.tb.ghost{background:transparent}
+.tb svg{width:14px;height:14px;flex:0 0 auto}
+.menubar{display:flex;align-items:center;gap:2px;height:29px;padding:0 8px;background:#0b1324;border-bottom:1px solid var(--line);flex:0 0 auto;position:relative;z-index:30}
+.menu{position:relative}
+.menu summary{list-style:none;padding:4px 10px;border-radius:6px;color:#b9c9e4;font-size:12px;cursor:pointer;user-select:none}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover,.menu[open] summary{background:#172443;color:#fff}
+.menu .dropdown{position:absolute;top:calc(100% + 4px);left:0;min-width:215px;background:#0e1830;border:1px solid var(--line2);border-radius:9px;padding:5px;box-shadow:0 18px 45px rgba(0,0,0,.55);z-index:40}
+.menu .dropdown button{display:flex;width:100%;justify-content:space-between;gap:18px;border:0;background:transparent;color:#d5e1f5;padding:7px 9px;border-radius:6px;text-align:left;font-size:12px}
+.menu .dropdown button:hover{background:#1a2b4d;color:#fff}
+.menu .dropdown kbd{color:var(--dim);font-family:var(--mono);font-size:10.5px}
+.menu .dropdown hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.menu-foot{margin-left:auto;color:var(--dim);font-size:10.5px;letter-spacing:.3px;display:flex;gap:14px;align-items:center;padding-right:4px}
+.menu-foot b{color:#93c5fd;font-weight:600}
+
+/* ---------- workspace ---------- */
+.workspace{flex:1;min-height:0;display:flex;gap:0;position:relative}
+aside,section{min-width:0;min-height:0}
+.pane-head{display:flex;align-items:center;gap:8px;height:34px;padding:0 11px;background:linear-gradient(180deg,#101a30,#0d162a);border-bottom:1px solid var(--line);flex:0 0 auto}
+.pane-title{font-size:10.5px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#93a9cc;white-space:nowrap}
+.chip{font-size:8.5px;font-weight:700;letter-spacing:.8px;padding:2px 6px;border-radius:99px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28);color:#7dd3fc}
+.head-actions{margin-left:auto;display:flex;gap:4px}
+.icon-btn{width:24px;height:24px;border-radius:6px;border:1px solid transparent;background:transparent;color:#91a7ca;display:grid;place-items:center;font-size:13px}
+.icon-btn:hover{background:#182746;border-color:var(--line2);color:#fff}
+.icon-btn.active{background:rgba(59,130,246,.2);border-color:rgba(59,130,246,.5);color:#93c5fd}
+
+/* explorer */
+.explorer{width:228px;flex:0 0 auto;background:var(--panel3);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.explorer-root{display:flex;align-items:center;gap:6px;padding:9px 11px 5px;color:#cfe0fb;font-weight:700;font-size:11px;letter-spacing:.6px;text-transform:uppercase}
+.explorer-root .caret{color:var(--dim);font-size:9px}
+.file-tree{overflow:auto;padding:2px 6px 8px;flex:1}
+.tree-folder{display:flex;align-items:center;gap:6px;padding:5px 6px;color:#b7c8e4;font-size:12px;font-weight:600;border-radius:6px;margin-top:4px}
+.tree-folder svg{width:13px;height:13px;color:#fbbf24}
+.file-row{display:flex;align-items:center;gap:7px;padding:5px 8px 5px 20px;border-radius:6px;color:#c3d3ea;cursor:pointer;border:1px solid transparent;font-size:12.3px}
+.file-row:hover{background:#13203a}
+.file-row.active{background:linear-gradient(90deg,rgba(59,130,246,.22),rgba(59,130,246,.06));border-color:rgba(59,130,246,.35);color:#fff}
+.file-row .ficon{font-family:var(--mono);font-size:9.5px;font-weight:700;color:#7dd3fc;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);border-radius:4px;padding:1px 4px}
+.file-row .dirty{margin-left:auto;color:var(--amber);font-size:14px;line-height:10px}
+.explorer-section{padding:8px 11px 4px;font-size:9.5px;letter-spacing:1.2px;color:var(--dim);font-weight:700;text-transform:uppercase;border-top:1px solid var(--line);margin-top:4px}
+.asset-row{display:flex;align-items:center;gap:8px;padding:5px 12px;color:#9fb2d0;font-size:11.8px}
+.asset-row .swatch{width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.18)}
+.explorer-foot{padding:8px;border-top:1px solid var(--line);display:flex;gap:6px}
+.mini-btn{flex:1;height:27px;border-radius:7px;border:1px solid var(--line2);background:#0f1b32;color:#bdd0ee;font-size:11px;font-weight:600}
+.mini-btn:hover{background:#162645;color:#fff;border-color:#36507f}
+
+/* center */
+.center{flex:1;display:flex;flex-direction:column;min-width:320px;background:#080e1c}
+.preview-pane{height:38%;min-height:190px;display:flex;flex-direction:column;border-bottom:1px solid var(--line);background:#070d1b}
+.viewport-wrap{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(700px 330px at 52% 42%,#15233f 0%,#0a1224 58%,#060a14 100%)}
+#viewport{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#viewport:active{cursor:grabbing}
+.vp-overlay{position:absolute;font-size:10.5px;color:#9bb2d6;background:rgba(6,12,24,.66);border:1px solid rgba(56,189,248,.14);backdrop-filter:blur(4px);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.2px}
+.vp-tl{top:9px;left:10px}
+.vp-tr{top:9px;right:10px;font-family:var(--mono);color:#86efac}
+.vp-bl{bottom:8px;left:10px}
+.vp-tools{position:absolute;bottom:8px;right:10px;display:flex;gap:5px}
+.vp-tools button{height:25px;padding:0 8px;border-radius:6px;border:1px solid var(--line2);background:rgba(10,18,34,.82);color:#b9cdea;font-size:10.5px;font-weight:600;display:flex;align-items:center;gap:4px}
+.vp-tools button:hover{border-color:#3b82f6;color:#fff}
+.vp-tools button.active{background:rgba(37,99,235,.3);border-color:#3b82f6;color:#dbeafe}
+
+.editor-pane{flex:1;min-height:120px;display:flex;flex-direction:column;background:#0a1120}
+.tabs{display:flex;align-items:stretch;height:33px;background:#0b1426;border-bottom:1px solid var(--line);overflow-x:auto;flex:0 0 auto}
+.tab{display:flex;align-items:center;gap:7px;padding:0 11px;border-right:1px solid var(--line);background:transparent;border-top:2px solid transparent;color:#8ea3c4;font-size:12px;white-space:nowrap}
+.tab:hover{background:#101c33;color:#dbe7fa}
+.tab.active{background:#0a1120;color:#fff;border-top-color:var(--sky)}
+.tab .x{border:0;background:transparent;color:#7086a8;padding:0 2px;border-radius:4px;font-size:13px;line-height:1}
+.tab .x:hover{background:#22324f;color:#fff}
+.tab .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);flex:0 0 auto}
+.tab .ftag{font-family:var(--mono);font-size:9px;color:#7dd3fc}
+.editor-wrap{flex:1;min-height:0;display:flex;position:relative;background:#0a1120}
+.gutter{width:48px;flex:0 0 auto;padding:11px 8px 11px 0;text-align:right;color:#41567a;font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre;overflow:hidden;user-select:none;background:#0a1120;border-right:1px solid rgba(27,41,66,.55)}
+#editor{flex:1;min-width:0;background:#0a1120;color:#dbe7fa;border:0;outline:0;resize:none;padding:11px 14px;font-family:var(--mono);font-size:12.6px;line-height:1.55;tab-size:2;caret-color:#38bdf8;white-space:pre;overflow:auto}
+#editor::selection{background:rgba(56,189,248,.25)}
+
+.terminal-pane{height:172px;min-height:110px;flex:0 0 auto;display:flex;flex-direction:column;border-top:1px solid var(--line);background:#060b15}
+.term-body{flex:1;min-height:0;overflow:auto;padding:9px 12px;font-family:var(--mono);font-size:11.8px;line-height:1.55;color:#b8c9e4;white-space:pre-wrap;word-break:break-word;margin:0}
+.term-body .cmd{color:#7dd3fc}
+.term-body .ok{color:#86efac}
+.term-body .err{color:#fca5a5}
+.term-body .dim{color:#5c7294}
+.term-clear{margin-left:auto;border:1px solid var(--line2);background:#0c162a;color:#93a9cc;border-radius:5px;font-size:10px;padding:2px 8px}
+.term-clear:hover{color:#fff;border-color:#3b527e}
+
+/* right column */
+.rightcol{width:268px;flex:0 0 auto;background:var(--panel3);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.scene-pane{flex:0 0 43%;min-height:150px;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.scene-tree{flex:1;overflow:auto;padding:5px 6px}
+.scene-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;border:1px solid transparent;color:#bfd0ea;font-size:12.2px}
+.scene-item:hover{background:#13203a}
+.scene-item.active{background:linear-gradient(90deg,rgba(139,92,246,.2),rgba(139,92,246,.05));border-color:rgba(139,92,246,.35);color:#fff}
+.scene-item .glyph{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:10px;font-weight:800;background:#14213a;border:1px solid var(--line2);flex:0 0 auto}
+.scene-item .kind{margin-left:auto;color:var(--dim);font-size:9.5px;letter-spacing:.4px;text-transform:uppercase}
+.inspector-pane{flex:1;display:flex;flex-direction:column;min-height:0}
+.inspector-body{flex:1;overflow:auto;padding:10px 11px}
+.field-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.field-row label{width:62px;flex:0 0 auto;color:#8499bc;font-size:11px}
+.field-row input[type=text],.field-row input[type=number],.field-row select{flex:1;min-width:0;height:27px;background:#0a1325;border:1px solid var(--line2);border-radius:6px;padding:0 7px;color:#e2ebfa;outline:0;font-size:11.8px}
+.field-row input:focus,.field-row select:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.16)}
+.field-row input[type=color]{width:34px;height:27px;padding:2px;background:#0a1325;border:1px solid var(--line2);border-radius:6px}
+.vec-row{display:flex;gap:5px;flex:1}
+.vec-row input{width:100%;height:27px;background:#0a1325;border:1px solid var(--line2);border-radius:6px;color:#e2ebfa;padding:0 5px;font-family:var(--mono);font-size:11px;outline:0}
+.vec-row input:focus{border-color:#3b82f6}
+.inspector-note{font-size:10.5px;color:var(--dim);line-height:1.55;border-top:1px dashed var(--line);padding-top:8px;margin-top:10px}
+.inspector-badge{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.6px;color:#a5b4fc;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.3);padding:1px 6px;border-radius:99px;margin-bottom:8px}
+
+/* AI panel */
+.ai-panel{width:342px;flex:0 0 auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#0c1427,#090f1e);border-left:1px solid var(--line);transition:margin-right .2s ease;min-height:0}
+body.ai-hidden .ai-panel{margin-right:-342px}
+.ai-head{padding:10px 12px 9px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#121d37,#0d1629);flex:0 0 auto}
+.ai-title-row{display:flex;align-items:center;gap:8px}
+.ai-orb{width:27px;height:27px;border-radius:9px;background:radial-gradient(circle at 32% 28%,#c4b5fd,#7c3aed 55%,#4c1d95);box-shadow:0 0 18px rgba(139,92,246,.55);display:grid;place-items:center;font-size:13px;color:#fff}
+.ai-title{font-weight:700;font-size:13.5px;letter-spacing:.2px}
+.ai-sub{font-size:9.5px;color:var(--dim);letter-spacing:.5px;margin-top:1px}
+.ai-head .icon-btn{margin-left:auto}
+.ai-connect{padding:9px 11px;border-bottom:1px solid var(--line);background:#0a1224;flex:0 0 auto}
+.ai-connect .lbl{display:block;font-size:9.5px;letter-spacing:.7px;text-transform:uppercase;color:#7f94b7;font-weight:700;margin:7px 0 3px}
+.ai-connect .lbl:first-child{margin-top:0}
+.ai-input-row{display:flex;gap:5px;align-items:center}
+.ai-input-row input,.ai-input-row select{width:100%;min-width:0;height:28px;background:#0d1830;border:1px solid var(--line2);border-radius:7px;padding:0 8px;color:#e5edfb;outline:0;font-size:11.8px}
+.ai-input-row input:focus,.ai-input-row select:focus{border-color:#8b5cf6;box-shadow:0 0 0 2px rgba(139,92,246,.18)}
+.ai-input-row .tiny{flex:0 0 auto;height:28px;border-radius:7px;border:1px solid #4c3a8f;background:rgba(124,58,237,.18);color:#d8ccff;padding:0 9px;font-weight:600;font-size:11px}
+.ai-input-row .tiny:hover{background:rgba(124,58,237,.32);color:#fff}
+.ai-grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ai-status{font-size:10.5px;color:#8ea1c2;margin-top:5px;line-height:1.4;min-height:0;word-break:break-word}
+.ai-status.err{color:#fca5a5}
+.ai-status.ok{color:#86efac}
+#aiBaseRow input{font-family:var(--mono);font-size:11px}
+#aiKeyInput{font-family:var(--mono);font-size:11px}
+.ai-panel details summary{cursor:pointer;list-style:none;font-size:10.5px;color:#93a9cc;font-weight:600;padding:3px 0}
+.ai-panel details summary::-webkit-details-marker{display:none}
+.ai-panel details summary:after{content:"▾";float:right;color:#647aa0}
+.ai-panel details:not([open]) summary:after{content:"▸"}
+
+.chat-log{flex:1;min-height:120px;overflow:auto;padding:11px 11px 6px;display:flex;flex-direction:column;gap:9px}
+.msg{max-width:96%;border-radius:11px;padding:8px 10px;font-size:12.2px;line-height:1.55;word-break:break-word;white-space:normal;border:1px solid transparent}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,#1d4ed8,#1e40af);border-color:#3b82f6;color:#fff;border-bottom-right-radius:3px}
+.msg.assistant{align-self:flex-start;background:#0f1b33;border-color:var(--line2);color:#dbe7fa;border-bottom-left-radius:3px}
+.msg.error{align-self:flex-start;background:rgba(127,29,29,.32);border-color:rgba(248,113,113,.4);color:#fecaca}
+.msg.system{align-self:center;background:transparent;border:1px dashed var(--line2);color:#8196b8;font-size:10.8px;text-align:center;max-width:100%}
+.msg .role{font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.65;margin-bottom:3px;display:flex;justify-content:space-between;gap:12px}
+.msg pre{background:#060b16;border:1px solid var(--line2);border-radius:7px;padding:8px 9px;overflow:auto;margin:6px 0;font-family:var(--mono);font-size:11px;line-height:1.5;color:#cfe1fb;white-space:pre}
+.msg code{font-family:var(--mono);font-size:11px;background:#07101f;border:1px solid #1c2c49;padding:1px 4px;border-radius:4px;color:#93c5fd}
+.msg pre code{background:none;border:0;padding:0;color:inherit}
+.msg .att-note{font-size:10px;opacity:.75;margin-top:4px}
+.typing{display:inline-flex;gap:4px;align-items:center;padding:3px 1px}
+.typing i{width:5px;height:5px;border-radius:50%;background:#a78bfa;animation:bounce 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}
+.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+.ai-chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 11px 5px;flex:0 0 auto}
+.chip-att{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:10.5px;padding:3px 6px 3px 7px;border-radius:7px;background:#101d36;border:1px solid var(--line2);color:#bcd0ef}
+.chip-att.img{border-color:rgba(56,189,248,.35);color:#a5e3fb}
+.chip-att button{border:0;background:transparent;color:#7f95b8;font-size:12px;padding:0 1px;line-height:1}
+.chip-att button:hover{color:#fff}
+.ai-attach-row{display:flex;gap:6px;padding:5px 11px 6px;flex:0 0 auto}
+.att-btn{height:26px;flex:1;border-radius:7px;border:1px dashed #2e4168;background:#0b152a;color:#9eb4d6;font-size:10.5px;font-weight:600}
+.att-btn:hover{border-color:#8b5cf6;color:#e9e2ff}
+.ai-compose{padding:8px 11px 9px;border-top:1px solid var(--line);background:#080f1e;flex:0 0 auto}
+.ai-compose textarea{width:100%;height:62px;resize:none;background:#0c172d;border:1px solid var(--line2);border-radius:9px;padding:8px 9px;outline:0;color:#e6eefb;font-size:12.2px;line-height:1.5}
+.ai-compose textarea:focus{border-color:#8b5cf6;box-shadow:0 0 0 2px rgba(139,92,246,.17)}
+.ai-send-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ai-send-hint{font-size:10px;color:var(--dim)}
+#btnSend{margin-left:auto;height:30px;padding:0 15px;border-radius:8px;border:1px solid #8b5cf6;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-weight:700;font-size:12px;box-shadow:0 4px 16px rgba(109,40,217,.35);display:flex;align-items:center;gap:6px}
+#btnSend:hover{filter:brightness(1.12)}
+#btnSend:disabled{opacity:.5;cursor:wait}
+.ai-foot{padding:6px 11px 8px;border-top:1px solid rgba(27,41,66,.7);font-size:10px;color:var(--dim);display:flex;align-items:center;gap:10px;justify-content:space-between;line-height:1.45}
+.ai-foot label{display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+
+/* status bar */
+.statusbar{height:23px;flex:0 0 auto;display:flex;align-items:center;gap:16px;padding:0 12px;background:#0a1223;border-top:1px solid var(--line);font-size:10.5px;color:#8095b7}
+.statusbar .live{display:flex;align-items:center;gap:5px;color:#9fb4d5}
+.statusbar .live i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 7px var(--green)}
+.statusbar .spacer{margin-left:auto}
+.mono{font-family:var(--mono)}
+
+/* toast + modal */
+#toast{position:fixed;right:18px;bottom:38px;z-index:100;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{background:#111e37;border:1px solid #2d436c;color:#e4edfb;padding:9px 13px;border-radius:9px;box-shadow:0 12px 35px rgba(0,0,0,.5);font-size:12px;max-width:360px;animation:slideIn .2s ease;border-left:3px solid var(--sky)}
+.toast.err{border-left-color:var(--red)}
+.toast.ok{border-left-color:var(--green)}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.modal{position:fixed;inset:0;background:rgba(3,7,15,.68);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:120}
+.modal.hidden{display:none}
+.modal-box{width:min(440px,92vw);background:#0e1830;border:1px solid var(--line2);border-radius:13px;padding:17px;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+.modal-box h3{margin:0 0 10px;font-size:14px}
+.modal-box p{margin:0 0 11px;color:#a4b7d6;font-size:12px;line-height:1.55;white-space:pre-wrap}
+.modal-box input{width:100%;height:34px;background:#0a1325;border:1px solid var(--line2);border-radius:8px;padding:0 10px;outline:0;color:#fff}
+.modal-box input:focus{border-color:#3b82f6}
+.modal-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:13px}
+.modal-actions button{height:30px;padding:0 14px;border-radius:7px;border:1px solid var(--line2);background:#111e37;color:#cfe0f8;font-weight:600}
+.modal-actions button.primary{background:#2563eb;border-color:#3b82f6;color:#fff}
+.hidden{display:none!important}
+
+@media (max-width:1250px){
+  .ai-panel{position:absolute;right:0;top:0;bottom:0;z-index:25;box-shadow:-22px 0 55px rgba(0,0,0,.55)}
+  body.ai-hidden .ai-panel{margin-right:0;transform:translateX(103%)}
+  .ai-panel{transition:transform .2s ease}
+  .brand-sub{display:none}
+}
+@media (max-width:980px){
+  .rightcol{display:none}
+  .explorer{width:190px}
+  .menu-foot{display:none}
+  .project-title{display:none}
+}
+@media (max-width:720px){
+  .explorer{display:none}
+  .tb span.label{display:none}
+  .brand{min-width:0}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <div class="brand-title">Vesper Engine <span class="ver" id="versionBadge">v0.1.0</span></div>
+        <div class="brand-sub">NATIVE AOT GAME &amp; APP STUDIO</div>
+      </div>
+    </div>
+    <div class="project-title"><span class="dot"></span><span id="projectNameTop">Loading…</span><span class="badge" id="modeBadge">studio</span></div>
+    <div class="toolbar">
+      <button class="tb" id="btnSave" title="Save active file (Ctrl+S)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+        <span class="label">Save</span>
+      </button>
+      <button class="tb primary" id="btnRun" title="Run the project headless and show output">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <span class="label">Run</span>
+      </button>
+      <button class="tb accent" id="btnBuild" title="Build APK + Windows installer + macOS DMG + Linux tar.gz">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span class="label">Build</span>
+      </button>
+      <button class="tb" id="btnNewFile" title="Create a new .vsp file">＋<span class="label">File</span></button>
+      <button class="tb" id="btnAiToggle" title="Show or hide the AI panel">✦<span class="label">AI</span></button>
+    </div>
+  </header>
+
+  <div class="menubar">
+    <details class="menu"><summary>File</summary><div class="dropdown">
+      <button data-act="newfile">New file…<kbd>Alt+N</kbd></button>
+      <button data-act="save">Save file<kbd>Ctrl+S</kbd></button>
+      <button data-act="saveproject">Save project</button>
+      <hr>
+      <button data-act="rename">Rename project…</button>
+      <button data-act="reload">Reload project from disk</button>
+    </div></details>
+    <details class="menu"><summary>Edit</summary><div class="dropdown">
+      <button data-act="format">Trim trailing spaces in file</button>
+      <button data-act="save">Save file<kbd>Ctrl+S</kbd></button>
+    </div></details>
+    <details class="menu"><summary>View</summary><div class="dropdown">
+      <button data-act="toggleai">Toggle AI panel</button>
+      <button data-act="resetcam">Reset preview camera</button>
+      <button data-act="autorotate">Toggle auto-rotate</button>
+    </div></details>
+    <details class="menu"><summary>Run</summary><div class="dropdown">
+      <button data-act="run">Run headless<kbd>F5</kbd></button>
+      <button data-act="build">Build installers<kbd>Ctrl+B</kbd></button>
+    </div></details>
+    <details class="menu"><summary>Help</summary><div class="dropdown">
+      <button data-act="about">About Vesper Engine</button>
+      <button data-act="shortcuts">Keyboard shortcuts</button>
+      <button data-act="limits">What is previewed vs real</button>
+    </div></details>
+    <div class="menu-foot"><span><b>AOT</b> native</span><span><b>.vsp</b> source</span><span id="menuHealth">connecting…</span></div>
+  </div>
+
+  <main class="workspace">
+    <aside class="explorer">
+      <div class="pane-head"><span class="pane-title">Explorer</span><span class="head-actions"><button class="icon-btn" id="btnRefreshTree" title="Reload project">⟳</button></span></div>
+      <div class="explorer-root"><span class="caret">▾</span><span id="rootName">PROJECT</span></div>
+      <div class="file-tree" id="fileTree"></div>
+      <div class="explorer-section">Assets</div>
+      <div class="asset-row"><span class="swatch" style="background:#22c55e"></span>Grass block</div>
+      <div class="asset-row"><span class="swatch" style="background:#f97316"></span>Autumn leaves</div>
+      <div class="asset-row"><span class="swatch" style="background:#38bdf8"></span>Water plane</div>
+      <div class="asset-row"><span class="swatch" style="background:#a78bfa"></span>Sky gradient</div>
+      <div class="explorer-foot"><button class="mini-btn" id="btnNewFile2">＋ New file</button><button class="mini-btn" id="btnSaveProject2">Save project</button></div>
+    </aside>
+
+    <section class="center">
+      <div class="preview-pane">
+        <div class="pane-head">
+          <span class="pane-title">Scene Preview</span><span class="chip">STUDIO PREVIEW</span>
+          <span class="head-actions">
+            <button class="icon-btn" id="btnPreviewReset" title="Reset camera">⟲</button>
+            <button class="icon-btn" id="btnPreviewFit" title="Fit island">⤢</button>
+          </span>
+        </div>
+        <div class="viewport-wrap">
+          <canvas id="viewport"></canvas>
+          <div class="vp-overlay vp-tl">Perspective · Grid 0.5 m · <span id="selLabel">Voxel Island</span></div>
+          <div class="vp-overlay vp-tr"><span id="fpsLabel">60 FPS</span></div>
+          <div class="vp-overlay vp-bl">Drag to orbit · Scroll to zoom</div>
+          <div class="vp-tools">
+            <button id="btnOrbit" class="active" title="Toggle auto-rotate">⟳ Orbit</button>
+            <button id="btnGrid" class="active" title="Toggle ground grid">▦ Grid</button>
+            <button id="btnShade" class="active" title="Toggle shading">◐ Shade</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-pane">
+        <div class="tabs" id="editorTabs"></div>
+        <div class="editor-wrap">
+          <pre class="gutter" id="gutter">1</pre>
+          <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Open a .vsp file from the Explorer."></textarea>
+        </div>
+      </div>
+
+      <div class="terminal-pane">
+        <div class="pane-head">
+          <span class="pane-title">Terminal</span>
+          <span class="chip" style="background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.25);color:#86efac">OUTPUT</span>
+          <button class="term-clear" id="btnClearTerm">Clear</button>
+        </div>
+        <pre class="term-body" id="terminal"></pre>
+      </div>
+    </section>
+
+    <aside class="rightcol">
+      <section class="scene-pane">
+        <div class="pane-head"><span class="pane-title">Scene</span><span class="chip">HIERARCHY</span></div>
+        <div class="scene-tree" id="sceneTree"></div>
+      </section>
+      <section class="inspector-pane">
+        <div class="pane-head"><span class="pane-title">Inspector</span></div>
+        <div class="inspector-body" id="inspector"></div>
+      </section>
+    </aside>
+
+    <aside class="ai-panel" id="aiPanel">
+      <div class="ai-head">
+        <div class="ai-title-row">
+          <div class="ai-orb">✦</div>
+          <div><div class="ai-title">Vesper AI Agent</div><div class="ai-sub">OPENAI &amp; ANTHROPIC COMPATIBLE · ENGINE PROXY</div></div>
+          <button class="icon-btn" id="btnClearChat" title="Clear conversation">⌫</button>
+          <button class="icon-btn" id="btnCollapseAi" title="Hide AI panel">✕</button>
+        </div>
+      </div>
+      <div class="ai-connect">
+        <details open>
+          <summary>Connection &amp; model</summary>
+          <label class="lbl" for="aiBase">Base URL</label>
+          <div class="ai-input-row" id="aiBaseRow"><input id="aiBase" type="text" placeholder="https://api.openai.com/v1" spellcheck="false"></div>
+          <label class="lbl" for="aiKey">API Key <span style="text-transform:none;letter-spacing:0;font-weight:500;color:#5f7396">(optional for local models)</span></label>
+          <div class="ai-input-row"><input id="aiKey" type="password" placeholder="sk-… (or leave blank for local)" autocomplete="off" spellcheck="false"><button class="tiny" id="btnShowKey" type="button" title="Show or hide key">Show</button></div>
+          <div class="ai-grid2">
+            <div>
+              <label class="lbl" for="aiProtocol">Protocol</label>
+              <div class="ai-input-row"><select id="aiProtocol"><option value="auto">Auto-detect</option><option value="openai">OpenAI-compatible</option><option value="anthropic">Anthropic-compatible</option></select></div>
+            </div>
+            <div>
+              <label class="lbl" for="aiReasoning">Reasoning</label>
+              <div class="ai-input-row"><select id="aiReasoning"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="deep">Deep</option></select></div>
+            </div>
+          </div>
+          <label class="lbl" for="aiModel">Model</label>
+          <div class="ai-input-row"><input id="aiModel" type="text" placeholder="gpt-4o-mini" list="modelList" spellcheck="false"><datalist id="modelList"></datalist><button class="tiny" id="btnFetchModels" type="button">Fetch Models</button></div>
+          <div class="ai-status" id="aiConnectStatus">Set an endpoint, then click Fetch Models. Reasoning level is sent to the provider and added to the system prompt.</div>
+        </details>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="ai-chips" id="aiAttachments"></div>
+      <div class="ai-attach-row">
+        <button class="att-btn" id="btnAttachFile">📎 Attach file</button>
+        <button class="att-btn" id="btnAttachImage">🖼 Attach image</button>
+        <input type="file" id="fileInput" multiple hidden>
+        <input type="file" id="imageInput" multiple accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+      </div>
+      <div class="ai-compose">
+        <textarea id="aiPrompt" placeholder="Ask Vesper AI to write, fix, or explain code… (Ctrl+Enter to send)"></textarea>
+        <div class="ai-send-row"><span class="ai-send-hint" id="aiHint">Ready</span><button id="btnSend">Send ✦</button></div>
+      </div>
+      <div class="ai-foot"><span>Keys stay in this browser only.</span><label><input type="checkbox" id="chkContext" checked> Send active file</label></div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <span class="live"><i></i> AOT native · Clang backend</span>
+    <span id="statusFile" class="mono">no file</span>
+    <span id="statusPos" class="mono">Ln 1, Col 1</span>
+    <span class="spacer"></span>
+    <span id="statusEngine">Vesper Engine</span>
+  </footer>
+</div>
+
+<div id="toast"></div>
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <h3 id="modalTitle">Title</h3>
+    <p id="modalText" class="hidden"></p>
+    <input id="modalInput" type="text" class="hidden">
+    <div class="modal-actions"><button id="modalCancel">Cancel</button><button id="modalOk" class="primary">OK</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const LS_KEY = "vesper.studio.ai.v1";
+
+const state = {
+  health: null,
+  project: null,
+  files: {},            // path -> { content, saved }
+  openTabs: [],
+  activeFile: null,
+  selected: "island",
+  busyRun: false,
+  busyBuild: false,
+  ai: {
+    base_url: "https://api.openai.com/v1",
+    api_key: "",
+    model: "gpt-4o-mini",
+    protocol: "auto",
+    reasoning: "medium",
+    messages: [],
+    files: [],
+    images: [],
+    models: [],
+    busy: false
+  }
+};
+
+/* ---------------- helpers ---------------- */
+function toast(msg, kind) {
+  const el = document.createElement("div");
+  el.className = "toast" + (kind ? " " + kind : "");
+  el.textContent = msg;
+  $("toast").appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .25s"; setTimeout(() => el.remove(), 280); }, 3200);
+}
+async function api(path, opts) {
+  const res = await fetch(path, opts || {});
+  const text = await res.text();
+  try { return JSON.parse(text); } catch (e) { return { ok: false, error: "Bad response from Engine: " + text.slice(0, 200) }; }
+}
+function postJson(path, body) {
+  return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+}
+function closeMenus(except) {
+  document.querySelectorAll("details.menu").forEach(d => { if (d !== except) d.removeAttribute("open"); });
+}
+document.addEventListener("click", (e) => {
+  const menu = e.target.closest("details.menu");
+  if (!menu) closeMenus(null);
+  const act = e.target.closest("[data-act]");
+  if (act) {
+    closeMenus(null);
+    menuAction(act.getAttribute("data-act"));
+  }
+});
+
+/* ---------------- modal ---------------- */
+let modalResolve = null;
+function openModal({ title, text, input, value, okLabel }) {
+  return new Promise((resolve) => {
+    modalResolve = resolve;
+    $("modalTitle").textContent = title;
+    $("modalText").textContent = text || "";
+    $("modalText").classList.toggle("hidden", !text);
+    const inp = $("modalInput");
+    inp.classList.toggle("hidden", !input);
+    if (input) { inp.value = value || ""; setTimeout(() => { inp.focus(); inp.select(); }, 30); }
+    $("modalOk").textContent = okLabel || "OK";
+    $("modal").classList.remove("hidden");
+  });
+}
+function closeModal(val) {
+  $("modal").classList.add("hidden");
+  const r = modalResolve; modalResolve = null;
+  if (r) r(val);
+}
+$("modalOk").addEventListener("click", () => {
+  const inp = $("modalInput");
+  closeModal(inp.classList.contains("hidden") ? true : inp.value.trim());
+});
+$("modalCancel").addEventListener("click", () => closeModal(null));
+$("modalInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("modalOk").click(); if (e.key === "Escape") closeModal(null); });
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(null); });
+
+/* ---------------- terminal ---------------- */
+function termClear() { $("terminal").innerHTML = ""; }
+function termLine(text, cls) {
+  const span = document.createElement("span");
+  span.className = cls || "";
+  span.textContent = text + "\n";
+  $("terminal").appendChild(span);
+  $("terminal").scrollTop = $("terminal").scrollHeight;
+}
+function termHTML(html) {
+  const span = document.createElement("span");
+  span.innerHTML = html;
+  $("terminal").appendChild(span);
+  $("terminal").scrollTop = $("terminal").scrollHeight;
+}
+$("btnClearTerm").addEventListener("click", termClear);
+
+/* ---------------- project + explorer ---------------- */
+async function loadProject(first) {
+  const p = await api("/api/project");
+  if (!p.ok) { toast(p.error || "Could not load project", "err"); return; }
+  state.project = p;
+  $("projectNameTop").textContent = p.name;
+  $("rootName").textContent = p.name.toUpperCase();
+  document.title = p.name + " — Vesper Engine Studio";
+  if (first) {
+    for (const f of p.scripts) { try { await readFileFromEngine(f); } catch (e) {} }
+    const preferred = p.scripts.includes(p.entry) ? p.entry : p.scripts[0];
+    if (preferred) await openFile(preferred);
+  } else {
+    for (const f of p.scripts) { if (!state.files[f]) { try { await readFileFromEngine(f); } catch (e) {} } }
+    if (state.activeFile && !p.scripts.includes(state.activeFile) && state.files[state.activeFile]) {
+      // keep open file if it is still known, otherwise drop it
+    }
+  }
+  renderExplorer();
+  renderTabs();
+}
+async function readFileFromEngine(path) {
+  const j = await postJson("/api/file/read", { path });
+  if (j.ok) { state.files[path] = { content: j.content, saved: j.content }; return true; }
+  return false;
+}
+function renderExplorer() {
+  const tree = $("fileTree");
+  tree.innerHTML = "";
+  const p = state.project;
+  if (!p) return;
+  const groups = {};
+  for (const f of p.scripts) {
+    const idx = f.lastIndexOf("/");
+    const dir = idx >= 0 ? f.slice(0, idx) : "";
+    (groups[dir] = groups[dir] || []).push(f);
+  }
+  const dirs = Object.keys(groups).sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));
+  for (const dir of dirs) {
+    if (dir !== "") {
+      const fd = document.createElement("div");
+      fd.className = "tree-folder";
+      fd.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg><span>' + esc(dir) + "</span>";
+      tree.appendChild(fd);
+    }
+    for (const f of groups[dir]) {
+      const base = f.split("/").pop();
+      const row = document.createElement("div");
+      row.className = "file-row" + (f === state.activeFile ? " active" : "");
+      const info = state.files[f];
+      const dirty = info && info.content !== info.saved;
+      row.innerHTML = '<span class="ficon">VSP</span><span>' + esc(base) + '</span>' + (dirty ? '<span class="dirty" title="Unsaved changes">●</span>' : "");
+      row.title = f;
+      row.addEventListener("click", () => openFile(f));
+      tree.appendChild(row);
+    }
+  }
+  if (!p.scripts.length) tree.innerHTML = '<div class="dim" style="padding:10px;color:#5f7396;font-size:11.5px">No .vsp files yet. Click New file.</div>';
+}
+async function openFile(path) {
+  if (!state.files[path]) {
+    const ok = await readFileFromEngine(path);
+    if (!ok) { toast("Could not open " + path, "err"); return; }
+  }
+  if (!state.openTabs.includes(path)) state.openTabs.push(path);
+  state.activeFile = path;
+  showEditor();
+  renderTabs();
+  renderExplorer();
+}
+function showEditor() {
+  const ed = $("editor");
+  const info = state.activeFile ? state.files[state.activeFile] : null;
+  ed.value = info ? info.content : "";
+  ed.disabled = !info;
+  updateGutter();
+  updateStatus();
+  ed.scrollTop = 0;
+}
+function renderTabs() {
+  const tabs = $("editorTabs");
+  tabs.innerHTML = "";
+  for (const path of state.openTabs) {
+    const base = path.split("/").pop();
+    const info = state.files[path];
+    const dirty = info && info.content !== info.saved;
+    const tab = document.createElement("div");
+    tab.className = "tab" + (path === state.activeFile ? " active" : "");
+    tab.innerHTML = '<span class="ftag">.vsp</span><span>' + esc(base) + '</span>' + (dirty ? '<span class="dot"></span>' : "") + '<button class="x" title="Close tab">×</button>';
+    tab.addEventListener("click", (e) => {
+      if (e.target.classList.contains("x")) { closeTab(path); return; }
+      state.activeFile = path; showEditor(); renderTabs(); renderExplorer();
+    });
+    tabs.appendChild(tab);
+  }
+  if (!state.openTabs.length) tabs.innerHTML = '<div style="padding:8px 11px;color:#5f7396;font-size:11.5px">No open files</div>';
+}
+function closeTab(path) {
+  state.openTabs = state.openTabs.filter(p => p !== path);
+  if (state.activeFile === path) {
+    state.activeFile = state.openTabs[state.openTabs.length - 1] || null;
+    showEditor();
+  }
+  renderTabs(); renderExplorer();
+}
+function updateGutter() {
+  const ed = $("editor");
+  const lines = ed.value.split("\n").length;
+  let out = "";
+  for (let i = 1; i <= lines; i++) out += i + "\n";
+  $("gutter").textContent = out;
+  $("gutter").scrollTop = ed.scrollTop;
+}
+function updateStatus() {
+  $("statusFile").textContent = state.activeFile || "no file";
+  const ed = $("editor");
+  if (!state.activeFile) { $("statusPos").textContent = "Ln 1, Col 1"; return; }
+  const pos = ed.selectionStart || 0;
+  const before = ed.value.slice(0, pos);
+  const lines = before.split("\n");
+  $("statusPos").textContent = "Ln " + lines.length + ", Col " + (lines[lines.length - 1].length + 1);
+}
+$("editor").addEventListener("input", () => {
+  if (!state.activeFile) return;
+  const info = state.files[state.activeFile];
+  if (!info) return;
+  info.content = $("editor").value;
+  updateGutter();
+  renderTabs();
+  renderExplorer();
+  updateStatus();
+});
+$("editor").addEventListener("scroll", () => { $("gutter").scrollTop = $("editor").scrollTop; });
+$("editor").addEventListener("keyup", updateStatus);
+$("editor").addEventListener("click", updateStatus);
+$("editor").addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const ed = $("editor");
+    const s = ed.selectionStart, en = ed.selectionEnd;
+    ed.value = ed.value.slice(0, s) + "  " + ed.value.slice(en);
+    ed.selectionStart = ed.selectionEnd = s + 2;
+    ed.dispatchEvent(new Event("input"));
+  }
+});
+
+async function saveActive() {
+  if (!state.activeFile) { toast("No file is open."); return; }
+  const info = state.files[state.activeFile];
+  const path = state.activeFile;
+  const j = await postJson("/api/file", { path, content: info.content });
+  if (!j.ok) { toast(j.error || "Save failed", "err"); return; }
+  info.saved = info.content;
+  renderTabs(); renderExplorer();
+  toast("Saved " + path, "ok");
+  termLine("[save] " + path, "dim");
+}
+async function saveProject() {
+  const p = state.project;
+  if (!p) return;
+  const body = { name: p.name, entry: p.entry, version: p.version, scripts: p.scripts, window: p.window || { width: 1280, height: 720 } };
+  const j = await postJson("/api/project", body);
+  if (!j.ok) { toast(j.error || "Project save failed", "err"); return; }
+  state.project = j;
+  $("projectNameTop").textContent = j.name;
+  $("rootName").textContent = j.name.toUpperCase();
+  renderExplorer();
+  toast("Project saved", "ok");
+}
+async function newFileFlow() {
+  const name = await openModal({ title: "New Vesper file", text: "Path inside the project, for example src/player.vsp or notes.vsp", input: true, value: "src/", okLabel: "Create file" });
+  if (!name) return;
+  let path = name.replace(/\\/g, "/").trim();
+  if (!path) return;
+  if (!/\.[a-z0-9]+$/i.test(path)) path += ".vsp";
+  const content = "// " + path + " — new Vesper file\n";
+  const j = await postJson("/api/file", { path, content });
+  if (!j.ok) { toast(j.error || "Could not create file", "err"); return; }
+  state.files[path] = { content, saved: content };
+  const fresh = await api("/api/project");
+  if (fresh.ok) {
+    state.project = fresh;
+    if (!fresh.scripts.includes(path)) fresh.scripts.push(path);
+    await postJson("/api/project", { name: fresh.name, entry: fresh.entry, version: fresh.version, scripts: fresh.scripts, window: fresh.window });
+  }
+  await openFile(path);
+  renderExplorer();
+  toast("Created " + path, "ok");
+}
+async function renameProject() {
+  if (!state.project) return;
+  const name = await openModal({ title: "Rename project", input: true, value: state.project.name, okLabel: "Rename" });
+  if (!name) return;
+  state.project.name = name;
+  await saveProject();
+}
+async function reloadProject() {
+  state.files = {}; state.openTabs = []; state.activeFile = null;
+  await loadProject(true);
+  toast("Project reloaded", "ok");
+}
+$("btnSave").addEventListener("click", saveActive);
+$("btnSaveProject2").addEventListener("click", saveProject);
+$("btnNewFile").addEventListener("click", newFileFlow);
+$("btnNewFile2").addEventListener("click", newFileFlow);
+$("btnRefreshTree").addEventListener("click", reloadProject);
+
+/* ---------------- run + build ---------------- */
+function entryForRun() {
+  if (!state.project) return "";
+  return state.project.entry || (state.project.scripts && state.project.scripts[0]) || "";
+}
+async function runProject() {
+  if (state.busyRun) return;
+  state.busyRun = true; $("btnRun").disabled = true;
+  const entry = entryForRun();
+  termLine("$ vesper run " + entry + " --headless", "cmd");
+  termLine("[run] compiling and running " + entry + " (AOT via Clang) …", "dim");
+  try {
+    const j = await postJson("/api/run", { entry });
+    if (j.output) termLine(j.output.replace(/\s+$/,""), j.ok ? "" : "err");
+    else termLine(j.error || "No output.", "err");
+    if (j.ok) termLine("[done] headless run finished", "ok");
+    else termLine("[done] run reported errors", "err");
+  } catch (e) { termLine("[error] " + e.message, "err"); }
+  state.busyRun = false; $("btnRun").disabled = false;
+}
+async function buildProject() {
+  if (state.busyBuild) return;
+  state.busyBuild = true; $("btnBuild").disabled = true;
+  const entry = entryForRun();
+  termLine("$ vesper compile " + entry + " --out build --no-prompt", "cmd");
+  termLine("[build] packaging APK, Windows installer, macOS DMG, and Linux tar.gz …", "dim");
+  try {
+    const j = await postJson("/api/build", { entry });
+    if (j.output) termLine(j.output.replace(/\s+$/,""), j.ok ? "" : "err");
+    else termLine(j.error || "No output.", "err");
+    if (j.ok) { termLine("[done] builds are in " + (j.outDir || "build"), "ok"); toast("Build finished — output shown in Terminal", "ok"); }
+    else termLine("[done] build failed — see output above", "err");
+  } catch (e) { termLine("[error] " + e.message, "err"); }
+  state.busyBuild = false; $("btnBuild").disabled = false;
+}
+$("btnRun").addEventListener("click", runProject);
+$("btnBuild").addEventListener("click", buildProject);
+
+function menuAction(act) {
+  switch (act) {
+    case "newfile": newFileFlow(); break;
+    case "save": saveActive(); break;
+    case "saveproject": saveProject(); break;
+    case "rename": renameProject(); break;
+    case "reload": reloadProject(); break;
+    case "format": {
+      if (!state.activeFile) { toast("No file is open."); break; }
+      const info = state.files[state.activeFile];
+      info.content = info.content.split("\n").map(l => l.replace(/[ \t]+$/,"")).join("\n");
+      if (state.activeFile === state.activeFile) $("editor").value = info.content;
+      updateGutter(); renderTabs(); renderExplorer(); updateStatus();
+      toast("Removed trailing spaces (not saved yet)");
+      break;
+    }
+    case "toggleai": $("btnAiToggle").click(); break;
+    case "resetcam": previewReset(); break;
+    case "autorotate": $("btnOrbit").click(); break;
+    case "run": runProject(); break;
+    case "build": buildProject(); break;
+    case "about":
+      openModal({ title: "Vesper Engine v0.1.0", text: "Studio server written in Vesper, compiled ahead of time to native code.\n\n• Project: " + (state.project ? state.project.name : "—") + "\n• Entry: " + entryForRun() + "\n• Server: " + (state.health ? state.health.engine + " " + state.health.version + " (" + state.health.mode + ")" : "not connected") + "\n• Scene Preview is an interactive Studio demo canvas, not the Vesper runtime.\n• AI requests are proxied by the Engine to your Base URL.", okLabel: "Close" });
+      break;
+    case "shortcuts":
+      openModal({ title: "Keyboard shortcuts", text: "Ctrl+S — save active file\nCtrl+B — build installers\nF5 — run headless (when focus is not in editor)\nCtrl+Enter — send AI prompt\nTab — insert two spaces in editor\nEsc — close dialogs and menus", okLabel: "Close" });
+      break;
+    case "limits":
+      openModal({ title: "Preview vs. real runtime", text: "Real in this build:\n• AOT compiler and native runtime\n• Project loading, file editing/saving, headless run, installer build\n• Studio server + AI proxy (OpenAI / Anthropic compatible)\n• 2D game canvas in Vesper apps (gfx_* builtins)\n\nStudio demo only:\n• The 3D voxel viewport and Scene/Inspector panel are an interactive interface preview. They are not a 3D engine and do not drive the compiled runtime.\n\nLimits:\n• Android APK is a signed WebView preview shell.\n• Linux/macOS UI uses a console fallback; HTTP Studio works everywhere.", okLabel: "Close" });
+      break;
+  }
+}
+
+/* ---------------- scene preview + inspector ---------------- */
+const sceneObjects = [
+  { id: "ground", name: "World", kind: "World", glyph: "W", color: "#334155", pos: [0, -0.8, 0], detail: "Ground plane · grid 0.5 m" },
+  { id: "island", name: "Voxel Island", kind: "Mesh", glyph: "▣", color: "#22c55e", pos: [0, 0, 0], detail: "48 voxels · grass top, dirt and stone base" },
+  { id: "spawn", name: "Spawn Point", kind: "Marker", glyph: "◆", color: "#38bdf8", pos: [2.1, 1.1, 0.7], detail: "Player start · crystal marker" },
+  { id: "player", name: "Player", kind: "Character", glyph: "●", color: "#f59e0b", pos: [0.9, 1.0, 1.5], detail: "Capsule placeholder · team any" },
+  { id: "tree", name: "Golden Tree", kind: "Mesh", glyph: "♣", color: "#f97316", pos: [-2.2, 1.0, -1.2], detail: "Voxel tree · autumn leaves" },
+  { id: "sun", name: "Sun", kind: "Light", glyph: "☀", color: "#fde68a", pos: [3.4, 3.0, -2.6], detail: "Directional light · warm golden hour" },
+  { id: "camera", name: "Camera", kind: "Camera", glyph: "◉", color: "#a78bfa", pos: [4.4, 3.2, 4.4], detail: "Perspective 45° · orbit controls" }
+];
+function selectedObj() { return sceneObjects.find(o => o.id === state.selected) || sceneObjects[1]; }
+function renderSceneTree() {
+  const el = $("sceneTree"); el.innerHTML = "";
+  for (const o of sceneObjects) {
+    const row = document.createElement("div");
+    row.className = "scene-item" + (o.id === state.selected ? " active" : "");
+    row.innerHTML = '<span class="glyph" style="color:' + o.color + '">' + o.glyph + '</span><span>' + esc(o.name) + '</span><span class="kind">' + esc(o.kind) + '</span>';
+    row.addEventListener("click", () => { state.selected = o.id; renderSceneTree(); renderInspector(); $("selLabel").textContent = o.name; });
+    el.appendChild(row);
+  }
+}
+function renderInspector() {
+  const o = selectedObj();
+  const el = $("inspector");
+  el.innerHTML =
+    '<div class="inspector-badge">STUDIO PREVIEW OBJECT</div>' +
+    '<div class="field-row"><label>Name</label><input type="text" id="insName" value="' + esc(o.name) + '"></div>' +
+    '<div class="field-row"><label>Type</label><input type="text" value="' + esc(o.kind) + '" disabled style="opacity:.65"></div>' +
+    '<div class="field-row"><label>Position</label><div class="vec-row"><input type="number" step="0.1" id="insX" value="' + o.pos[0] + '" title="X"><input type="number" step="0.1" id="insY" value="' + o.pos[1] + '" title="Y"><input type="number" step="0.1" id="insZ" value="' + o.pos[2] + '" title="Z"></div></div>' +
+    '<div class="field-row"><label>Color</label><input type="color" id="insColor" value="' + esc(o.color) + '"><span style="color:#6f84a8;font-size:10.5px;font-family:var(--mono)" id="insHex">' + esc(o.color) + '</span></div>' +
+    '<div class="field-row"><label>Visible</label><input type="checkbox" id="insVisible" checked style="accent-color:#3b82f6"><span style="color:#8196b8;font-size:11px">Show in preview</span></div>' +
+    '<div class="inspector-note"><b style="color:#a9bde0">' + esc(o.detail) + '</b><br>This panel previews scene editing for the Studio interface. The compiler uses 2D canvas builtins (gfx_*); a full 3D scene runtime is not part of v0.1.</div>';
+  $("insName").addEventListener("input", (e) => { o.name = e.target.value; renderSceneTree(); $("selLabel").textContent = o.name; });
+  const syncPos = () => { o.pos = [parseFloat($("insX").value) || 0, parseFloat($("insY").value) || 0, parseFloat($("insZ").value) || 0]; };
+  $("insX").addEventListener("input", syncPos); $("insY").addEventListener("input", syncPos); $("insZ").addEventListener("input", syncPos);
+  $("insColor").addEventListener("input", (e) => { o.color = e.target.value; $("insHex").textContent = o.color; renderSceneTree(); });
+  $("insVisible").addEventListener("change", () => { o.hidden = !$("insVisible").checked; });
+}
+
+const view = { yaw: 0.72, pitch: 0.56, zoom: 34, autoRotate: true, grid: true, shade: true, dragging: false, lastX: 0, lastY: 0, w: 0, h: 0, dpr: 1 };
+let selHidden = false;
+
+// Deterministic voxel island layout (preview data).
+const islandCubes = [];
+(function buildIsland() {
+  const topColors = ["#22c55e", "#16a34a", "#4ade80", "#15803d", "#2dd4bf"];
+  for (let x = -4; x <= 4; x++) {
+    for (let z = -4; z <= 4; z++) {
+      const d = Math.sqrt(x * x + z * z);
+      if (d > 4.45) continue;
+      const h = Math.max(0, Math.round(Math.sin(x * 0.9 + 1) * 0.7 + Math.cos(z * 0.8) * 0.7 + 0.9));
+      // water pool near (2.4, 2.4)
+      const pool = Math.abs(x - 2) <= 1 && Math.abs(z - 2) <= 1;
+      if (pool) {
+        islandCubes.push({ x, y: -0.05, z, color: "#38bdf8", kind: "water", alpha: 0.72 });
+        islandCubes.push({ x, y: -1.02, z, color: "#334155", kind: "stone" });
+        continue;
+      }
+      for (let y = 0; y <= h; y++) {
+        const isTop = y === h;
+        let color = topColors[(Math.abs(x * 3 + z * 5 + y) % topColors.length)];
+        if (!isTop) color = y === h - 1 ? "#92643a" : "#6b4a2f";
+        islandCubes.push({ x, y: y * 0.98, z, color, kind: isTop ? "grass" : "dirt" });
+      }
+      if (d > 3.25) islandCubes.push({ x, y: -1.02, z, color: "#475569", kind: "stone" });
+    }
+  }
+  // Tree trunk + autumn leaves (static preview accents; the Golden Tree object adds the glow marker)
+  islandCubes.push({ x: -2, y: 0.95, z: -1, color: "#7c4a23", kind: "wood" });
+  islandCubes.push({ x: -2, y: 1.9, z: -1, color: "#7c4a23", kind: "wood" });
+  islandCubes.push({ x: -2, y: 2.8, z: -1, color: "#f97316", kind: "leaf" });
+  islandCubes.push({ x: -3, y: 2.8, z: -1, color: "#fb923c", kind: "leaf" });
+  islandCubes.push({ x: -1, y: 2.8, z: -1, color: "#ea580c", kind: "leaf" });
+  islandCubes.push({ x: -2, y: 2.8, z: -2, color: "#f59e0b", kind: "leaf" });
+  islandCubes.push({ x: -2, y: 2.8, z: 0, color: "#fb923c", kind: "leaf" });
+  islandCubes.push({ x: -2, y: 3.55, z: -1, color: "#fbbf24", kind: "leaf" });
+})();
+
+function shadeColor(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  r = Math.max(0, Math.min(255, Math.round(r * f)));
+  g = Math.max(0, Math.min(255, Math.round(g * f)));
+  b = Math.max(0, Math.min(255, Math.round(b * f)));
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+function resizeCanvas() {
+  const cv = $("viewport"); const rect = cv.parentElement.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(2, Math.round(rect.width * dpr)); cv.height = Math.max(2, Math.round(rect.height * dpr));
+  view.w = rect.width; view.h = rect.height; view.dpr = dpr;
+}
+function projectPoint(x, y, z) {
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw);
+  const X = x * cy - z * sy;
+  const Z = x * sy + z * cy;
+  const cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  const Y = y * cp - Z * sp;
+  const depth = y * sp + Z * cp;
+  return { x: view.w / 2 + X * view.zoom, y: view.h * 0.56 - Y * view.zoom, depth };
+}
+function drawCube(ctx, cx, cy, cz, size, color, alpha, stroke) {
+  const s = size / 2;
+  const p = [];
+  for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 2; iy++) for (let iz = 0; iz < 2; iz++) {
+    p.push(projectPoint(cx + (ix ? s : -s), cy + (iy ? s : -s), cz + (iz ? s : -s)));
+  }
+  // vertex index = ix*4 + iy*2 + iz
+  const faces = [
+    { idx: [1, 3, 7, 5], shade: 1.24, name: "top" },     // y+
+    { idx: [2, 3, 7, 6], shade: 0.82, name: "front" },   // z+
+    { idx: [4, 6, 7, 5], shade: 0.98, name: "right" },   // x+
+    { idx: [0, 1, 5, 4], shade: 0.72, name: "back" },    // z-
+    { idx: [0, 2, 6, 4], shade: 0.64, name: "left" },    // x-
+    { idx: [0, 1, 3, 2], shade: 0.55, name: "bottom" }   // y-
+  ];
+  const visible = faces.map(f => ({ f, p: f.idx.map(i => p[i]) })).filter(o => {
+    // backface cull via 2D cross product sign
+    const a = o.p[0], b = o.p[1], c = o.p[2];
+    const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    return cross > 0;
+  });
+  visible.sort((a, b) => {
+    const da = (a.p[0].depth + a.p[1].depth + a.p[2].depth + a.p[3].depth) / 4;
+    const db = (b.p[0].depth + b.p[1].depth + b.p[2].depth + b.p[3].depth) / 4;
+    return da - db;
+  });
+  for (const o of visible) {
+    ctx.beginPath();
+    ctx.moveTo(o.p[0].x, o.p[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(o.p[i].x, o.p[i].y);
+    ctx.closePath();
+    const f = view.shade ? o.f.shade : 1;
+    ctx.fillStyle = shadeColor(color, f);
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+}
+function drawLine3(ctx, a, b, color, width, dash) {
+  const p1 = projectPoint(a[0], a[1], a[2]), p2 = projectPoint(b[0], b[1], b[2]);
+  ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+  ctx.strokeStyle = color; ctx.lineWidth = width || 1;
+  ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawMarker(ctx, obj, t) {
+  if (obj.hidden) return;
+  const [x, y, z] = obj.pos;
+  if (obj.id === "sun") {
+    const p = projectPoint(x, y, z);
+    const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 34);
+    g.addColorStop(0, "rgba(254,240,138,.95)"); g.addColorStop(.35, "rgba(251,191,36,.45)"); g.addColorStop(1, "rgba(251,191,36,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fef9c3"; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (obj.id === "camera") {
+    const p = projectPoint(x, y, z);
+    drawLine3(ctx, [0, 1.2, 0], [x, y, z], "rgba(167,139,250,.35)", 1, [4, 4]);
+    ctx.fillStyle = obj.color; ctx.strokeStyle = "#ede9fe"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y - 8); ctx.lineTo(p.x + 8, p.y + 6); ctx.lineTo(p.x - 8, p.y + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    return;
+  }
+  if (obj.id === "ground" || obj.id === "island") {
+    if (obj.id === "ground") {
+      // subtle highlight frame around island footprint
+      const corners = [[-4.7, -1.55, -4.7], [4.7, -1.55, -4.7], [4.7, -1.55, 4.7], [-4.7, -1.55, 4.7]];
+      for (let i = 0; i < 4; i++) drawLine3(ctx, corners[i], corners[(i + 1) % 4], "rgba(56,189,248,.18)", 1);
+    }
+    return;
+  }
+  if (obj.id === "spawn") {
+    const bob = Math.sin(t / 420) * 0.08;
+    const sz = 0.34;
+    drawCube(ctx, x, y + bob, z, sz, obj.color, 0.95, "rgba(224,242,254,.75)");
+    drawCube(ctx, x, y + bob + 0.32, z, 0.18, "#a5f3fc", 0.95, "rgba(224,242,254,.55)");
+    const p = projectPoint(x, y + 0.9 + bob, z);
+    ctx.fillStyle = "rgba(7,17,32,.72)"; ctx.strokeStyle = "rgba(56,189,248,.45)"; ctx.lineWidth = 1;
+    const w = ctx.measureText(obj.name).width + 16;
+    ctx.beginPath(); ctx.roundRect(p.x - w / 2, p.y - 26, w, 18, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#bae6fd"; ctx.font = "600 10px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.fillText(obj.name, p.x, p.y - 13.5);
+    return;
+  }
+  if (obj.id === "player") {
+    const bob = Math.sin(t / 520) * 0.05;
+    drawCube(ctx, x, y + bob, z, 0.46, obj.color, 1, "rgba(254,243,199,.45)");
+    drawCube(ctx, x, y + bob + 0.42, z, 0.28, "#fcd34d", 1, "rgba(254,243,199,.45)");
+    drawCube(ctx, x, y + bob + 0.68, z, 0.20, "#fde68a", 1, "rgba(254,243,199,.45)");
+    return;
+  }
+  if (obj.id === "tree") {
+    const p = projectPoint(x, 2.9, z);
+    const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 26);
+    g.addColorStop(0, "rgba(251,146,60,.4)"); g.addColorStop(1, "rgba(251,146,60,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2); ctx.fill();
+    drawCube(ctx, x, 0.9, z, 0.32, "#f97316", 0.9, "rgba(255,237,213,.35)");
+  }
+}
+let fpsAcc = 60, lastFrame = performance.now();
+function drawFrame(now) {
+  const cv = $("viewport"); const ctx = cv.getContext("2d");
+  if (!view.w || !view.h) resizeCanvas();
+  const dt = Math.min(50, now - lastFrame); lastFrame = now;
+  if (dt > 0) fpsAcc = fpsAcc * 0.92 + (1000 / dt) * 0.08;
+  $("fpsLabel").textContent = Math.round(fpsAcc) + " FPS";
+  if (view.autoRotate && !view.dragging) view.yaw += dt * 0.00016;
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  ctx.clearRect(0, 0, view.w, view.h);
+  // subtle horizon glow
+  const bg = ctx.createLinearGradient(0, 0, 0, view.h);
+  bg.addColorStop(0, "rgba(30,58,138,.22)"); bg.addColorStop(.55, "rgba(6,12,24,0)"); bg.addColorStop(1, "rgba(2,6,14,.5)");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, view.w, view.h);
+
+  if (view.grid) {
+    for (let i = -12; i <= 12; i++) {
+      drawLine3(ctx, [i, -1.58, -12], [i, -1.58, 12], "rgba(96,165,250,.08)", 1);
+      drawLine3(ctx, [-12, -1.58, i], [12, -1.58, i], "rgba(96,165,250,.08)", 1);
+    }
+    for (let r = 3; r <= 9; r += 3) {
+      const pts = [];
+      for (let a = 0; a <= 32; a++) pts.push(projectPoint(Math.cos(a / 32 * Math.PI * 2) * r, -1.57, Math.sin(a / 32 * Math.PI * 2) * r));
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (const p of pts) ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = "rgba(56,189,248,.07)"; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // world axes
+    drawLine3(ctx, [0, -1.56, 0], [1.6, -1.56, 0], "rgba(248,113,113,.5)", 1.2);
+    drawLine3(ctx, [0, -1.56, 0], [0, -1.56, 1.6], "rgba(74,222,128,.5)", 1.2);
+    drawLine3(ctx, [0, -1.56, 0], [0, -0.2, 0], "rgba(96,165,250,.5)", 1.2);
+  }
+
+  // build draw list: island cubes + object markers sorted by depth
+  const items = [];
+  for (const c of islandCubes) {
+    const p = projectPoint(c.x, c.y + 1.35, c.z);
+    items.push({ depth: p.depth, kind: "cube", c });
+  }
+  for (const o of sceneObjects) {
+    if (o.id === "island" || o.id === "ground") continue;
+    const p = projectPoint(o.pos[0], o.pos[1], o.pos[2]);
+    items.push({ depth: p.depth + 0.01, kind: "obj", o });
+  }
+  // sort far -> near (larger depth = closer to camera because camera looks from +Z)
+  items.sort((a, b) => a.depth - b.depth);
+  for (const it of items) {
+    if (it.kind === "cube") {
+      const c = it.c;
+      drawCube(ctx, c.x, c.y + 1.35, c.z, 0.94, c.color, c.alpha == null ? 1 : c.alpha, view.shade ? "rgba(4,10,20,.18)" : null);
+    } else {
+      drawMarker(ctx, it.o, now);
+    }
+  }
+  // soft fog at bottom
+  const fog = ctx.createLinearGradient(0, view.h - 44, 0, view.h);
+  fog.addColorStop(0, "rgba(6,10,20,0)"); fog.addColorStop(1, "rgba(6,10,20,.55)");
+  ctx.fillStyle = fog; ctx.fillRect(0, view.h - 44, view.w, 44);
+  requestAnimationFrame(drawFrame);
+}
+function previewReset() { view.yaw = 0.72; view.pitch = 0.56; view.zoom = 34; }
+function previewFit() { view.zoom = Math.max(20, Math.min(52, Math.min(view.w, view.h) / 9.2)); }
+(function initViewport() {
+  const cv = $("viewport");
+  resizeCanvas();
+  new ResizeObserver(() => { resizeCanvas(); }).observe(cv.parentElement);
+  cv.addEventListener("pointerdown", (e) => { view.dragging = true; view.lastX = e.clientX; view.lastY = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", (e) => {
+    if (!view.dragging) return;
+    const dx = e.clientX - view.lastX, dy = e.clientY - view.lastY;
+    view.lastX = e.clientX; view.lastY = e.clientY;
+    view.yaw += dx * 0.008;
+    view.pitch = Math.max(0.16, Math.min(1.25, view.pitch + dy * 0.006));
+  });
+  cv.addEventListener("pointerup", () => { view.dragging = false; });
+  cv.addEventListener("pointercancel", () => { view.dragging = false; });
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); view.zoom = Math.max(16, Math.min(72, view.zoom * (e.deltaY > 0 ? 0.93 : 1.07))); }, { passive: false });
+  $("btnOrbit").addEventListener("click", (e) => { view.autoRotate = !view.autoRotate; e.currentTarget.classList.toggle("active", view.autoRotate); });
+  $("btnGrid").addEventListener("click", (e) => { view.grid = !view.grid; e.currentTarget.classList.toggle("active", view.grid); });
+  $("btnShade").addEventListener("click", (e) => { view.shade = !view.shade; e.currentTarget.classList.toggle("active", view.shade); });
+  $("btnPreviewReset").addEventListener("click", previewReset);
+  $("btnPreviewFit").addEventListener("click", previewFit);
+  requestAnimationFrame(drawFrame);
+})();
+
+/* ---------------- AI panel ---------------- */
+function loadAiConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+    for (const k of ["base_url", "api_key", "model", "protocol", "reasoning"]) {
+      if (typeof saved[k] === "string" && saved[k] !== "") state.ai[k] = saved[k];
+    }
+  } catch (e) {}
+  $("aiBase").value = state.ai.base_url;
+  $("aiKey").value = state.ai.api_key;
+  $("aiModel").value = state.ai.model;
+  $("aiProtocol").value = state.ai.protocol;
+  $("aiReasoning").value = state.ai.reasoning;
+}
+function saveAiConfig() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      base_url: state.ai.base_url, api_key: state.ai.api_key, model: state.ai.model,
+      protocol: state.ai.protocol, reasoning: state.ai.reasoning
+    }));
+  } catch (e) {}
+}
+function syncAiConfigFromInputs() {
+  state.ai.base_url = $("aiBase").value.trim() || "https://api.openai.com/v1";
+  state.ai.api_key = $("aiKey").value;
+  state.ai.model = $("aiModel").value.trim();
+  state.ai.protocol = $("aiProtocol").value;
+  state.ai.reasoning = $("aiReasoning").value;
+  saveAiConfig();
+}
+for (const id of ["aiBase", "aiKey", "aiModel", "aiProtocol", "aiReasoning"]) {
+  $(id).addEventListener("change", syncAiConfigFromInputs);
+}
+$("btnShowKey").addEventListener("click", () => {
+  const inp = $("aiKey");
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  $("btnShowKey").textContent = show ? "Hide" : "Show";
+});
+function setConnectStatus(msg, cls) {
+  const el = $("aiConnectStatus");
+  el.textContent = msg;
+  el.className = "ai-status" + (cls ? " " + cls : "");
+}
+async function fetchModels() {
+  syncAiConfigFromInputs();
+  const btn = $("btnFetchModels");
+  btn.disabled = true; btn.textContent = "Fetching…";
+  setConnectStatus("Requesting model list from " + state.ai.base_url + " …", "");
+  const j = await postJson("/api/ai/models", { base_url: state.ai.base_url, api_key: state.ai.api_key, model: state.ai.model, protocol: state.ai.protocol });
+  btn.disabled = false; btn.textContent = "Fetch Models";
+  if (!j.ok) {
+    setConnectStatus(j.error || "Could not fetch models.", "err");
+    toast(j.error || "Could not fetch models.", "err");
+    return;
+  }
+  state.ai.models = j.models || [];
+  const dl = $("modelList"); dl.innerHTML = "";
+  for (const m of state.ai.models) { const opt = document.createElement("option"); opt.value = m; dl.appendChild(opt); }
+  if (state.ai.models.length && !state.ai.models.includes(state.ai.model)) {
+    state.ai.model = state.ai.models[0];
+    $("aiModel").value = state.ai.model;
+    saveAiConfig();
+  }
+  setConnectStatus("Connected via " + (j.protocol === "anthropic" ? "Anthropic" : "OpenAI") + " protocol · " + state.ai.models.length + " models found. Choose one or type a model name.", "ok");
+  toast(state.ai.models.length + " models loaded", "ok");
+}
+$("btnFetchModels").addEventListener("click", fetchModels);
+
+function addChat(role, text, meta) {
+  const log = $("chatLog");
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  const roleEl = document.createElement("div"); roleEl.className = "role";
+  roleEl.innerHTML = '<span>' + (role === "user" ? "You" : role === "assistant" ? "Vesper AI" : role === "error" ? "Error" : "Info") + '</span>' + (meta ? '<span>' + esc(meta) + '</span>' : "");
+  div.appendChild(roleEl);
+  const body = document.createElement("div");
+  if (role === "assistant") body.innerHTML = renderMarkdown(text); else body.textContent = text;
+  div.appendChild(body);
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+function renderMarkdown(text) {
+  let s = esc(text || "");
+  // fenced code blocks
+  s = s.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (m, lang, code) => '<pre><code>' + code.replace(/\n$/, "") + "</code></pre>");
+  // inline code
+  s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  // bold
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  // headings
+  s = s.replace(/^### (.*)$/gm, '<b style="color:#c4b5fd;display:block;margin-top:4px">$1</b>');
+  s = s.replace(/^## (.*)$/gm, '<b style="color:#c4b5fd;display:block;margin-top:4px">$1</b>');
+  s = s.replace(/^# (.*)$/gm, '<b style="color:#c4b5fd;display:block;margin-top:4px">$1</b>');
+  // line breaks and bullets
+  s = s.replace(/\n/g, "<br>");
+  s = s.replace(/<br>(\s*[-*]) /g, '<br>• ');
+  return s;
+}
+function renderAttachments() {
+  const el = $("aiAttachments"); el.innerHTML = "";
+  state.ai.files.forEach((f, i) => {
+    const chip = document.createElement("span"); chip.className = "chip-att";
+    chip.innerHTML = "📄 " + esc(f.name) + ' <button title="Remove">×</button>';
+    chip.querySelector("button").addEventListener("click", () => { state.ai.files.splice(i, 1); renderAttachments(); });
+    el.appendChild(chip);
+  });
+  state.ai.images.forEach((im, i) => {
+    const chip = document.createElement("span"); chip.className = "chip-att img";
+    chip.innerHTML = "🖼 " + esc(im.name) + ' <button title="Remove">×</button>';
+    chip.querySelector("button").addEventListener("click", () => { state.ai.images.splice(i, 1); renderAttachments(); });
+    el.appendChild(chip);
+  });
+}
+$("btnAttachFile").addEventListener("click", () => $("fileInput").click());
+$("btnAttachImage").addEventListener("click", () => $("imageInput").click());
+$("fileInput").addEventListener("change", (e) => {
+  const files = Array.from(e.target.files || []);
+  for (const f of files) {
+    if (state.ai.files.length >= 8) { toast("Up to 8 text files per message.", "err"); break; }
+    if (f.size > 2 * 1024 * 1024) { toast(f.name + " is larger than 2 MB — skipped.", "err"); continue; }
+    const reader = new FileReader();
+    reader.onload = () => { state.ai.files.push({ name: f.name, content: String(reader.result || "") }); renderAttachments(); };
+    reader.onerror = () => toast("Could not read " + f.name, "err");
+    reader.readAsText(f);
+  }
+  e.target.value = "";
+});
+$("imageInput").addEventListener("change", (e) => {
+  const files = Array.from(e.target.files || []);
+  for (const f of files) {
+    if (state.ai.images.length >= 4) { toast("Up to 4 images per message.", "err"); break; }
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) { toast(f.name + ": use PNG, JPEG, GIF, or WebP.", "err"); continue; }
+    if (f.size > 8 * 1024 * 1024) { toast(f.name + " is larger than 8 MB — skipped.", "err"); continue; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      const comma = dataUrl.indexOf(",");
+      state.ai.images.push({ name: f.name, mime: f.type, data: comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl });
+      renderAttachments();
+    };
+    reader.onerror = () => toast("Could not read " + f.name, "err");
+    reader.readAsDataURL(f);
+  }
+  e.target.value = "";
+});
+$("btnAttachFile").addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("paste", (e) => {
+  if (!e.clipboardData || !e.clipboardData.files) return;
+  const img = Array.from(e.clipboardData.files).find(f => f.type.startsWith("image/"));
+  if (!img) return;
+  if (!e.target.closest(".ai-panel")) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = String(reader.result || ""); const comma = dataUrl.indexOf(",");
+    if (state.ai.images.length < 4) {
+      state.ai.images.push({ name: "pasted-image.png", mime: img.type, data: comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl });
+      renderAttachments(); toast("Image pasted into the message");
+    }
+  };
+  reader.readAsDataURL(img);
+});
+
+function buildUserTurnNote() {
+  const parts = [];
+  for (const f of state.ai.files) parts.push("file: " + f.name);
+  for (const im of state.ai.images) parts.push("image: " + im.name);
+  return parts.join(", ");
+}
+async function sendAi() {
+  if (state.ai.busy) return;
+  syncAiConfigFromInputs();
+  const prompt = $("aiPrompt").value.trim();
+  if (!prompt && !state.ai.files.length && !state.ai.images.length) { toast("Write a prompt or attach a file or image.", "err"); return; }
+  if (!state.ai.model) { toast("Set a model name (or click Fetch Models).", "err"); $("aiModel").focus(); return; }
+  state.ai.busy = true;
+  $("btnSend").disabled = true; $("aiHint").textContent = "Thinking…";
+  const note = buildUserTurnNote();
+  addChat("user", prompt || "(see attachments)", note);
+  const files = state.ai.files.slice();
+  const images = state.ai.images.slice();
+  const history = state.ai.messages.slice(-16);
+  state.ai.files = []; state.ai.images = []; renderAttachments();
+  $("aiPrompt").value = "";
+  const typing = document.createElement("div"); typing.className = "msg assistant";
+  typing.innerHTML = '<div class="role"><span>Vesper AI</span><span>' + esc(state.ai.reasoning) + '</span></div><div class="typing"><i></i><i></i><i></i></div>';
+  $("chatLog").appendChild(typing); $("chatLog").scrollTop = $("chatLog").scrollHeight;
+
+  const useContext = $("chkContext").checked && state.activeFile && state.files[state.activeFile];
+  const body = {
+    base_url: state.ai.base_url, api_key: state.ai.api_key, model: state.ai.model,
+    protocol: state.ai.protocol, reasoning: state.ai.reasoning,
+    prompt: prompt, files: files, images: images.map(im => ({ mime: im.mime, data: im.data })),
+    messages: history,
+    active_path: useContext ? state.activeFile : "",
+    active_content: useContext ? state.files[state.activeFile].content : ""
+  };
+  let j;
+  try { j = await postJson("/api/ai/chat", body); } catch (e) { j = { ok: false, error: e.message }; }
+  typing.remove();
+  state.ai.busy = false; $("btnSend").disabled = false; $("aiHint").textContent = "Ready";
+  if (j.ok && j.text) {
+    addChat("assistant", j.text, state.ai.reasoning);
+    let userHist = prompt || "(attachments)";
+    if (note) userHist += "\n[" + note + "]";
+    state.ai.messages.push({ role: "user", content: userHist });
+    state.ai.messages.push({ role: "assistant", content: j.text });
+    if (state.ai.messages.length > 24) state.ai.messages = state.ai.messages.slice(-24);
+  } else {
+    const err = j.error || "The AI request failed.";
+    addChat("error", err + "\n\nCheck the Base URL, API key, and model. The Engine server must be able to reach the provider.");
+    setConnectStatus(err, "err");
+  }
+}
+$("btnSend").addEventListener("click", sendAi);
+$("aiPrompt").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendAi(); }
+});
+$("btnClearChat").addEventListener("click", () => {
+  state.ai.messages = [];
+  $("chatLog").innerHTML = "";
+  addChat("system", "Conversation cleared. Your settings and attachments are kept.");
+});
+function toggleAi(forceHidden) {
+  const hidden = forceHidden == null ? !document.body.classList.contains("ai-hidden") : forceHidden;
+  document.body.classList.toggle("ai-hidden", hidden);
+  $("btnAiToggle").classList.toggle("active", !hidden);
+}
+$("btnAiToggle").addEventListener("click", () => toggleAi());
+$("btnCollapseAi").addEventListener("click", () => toggleAi(true));
+
+function welcomeAi() {
+  $("chatLog").innerHTML = "";
+  addChat("system", "Vesper AI Agent is ready. Configure a model above, attach files or images, and ask for code.");
+  addChat("assistant", "Hi — I’m the Vesper coding assistant.\n\nI can:\n- write and fix `.vsp` code\n- explain errors and suggest the smallest fix\n- work with your active editor file (toggle “Send active file”)\n- read attached code files and images\n\nClick **Fetch Models** to load models from your OpenAI- or Anthropic-compatible endpoint, then tell me what to build.");
+}
+
+/* ---------------- keyboard ---------------- */
+document.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); saveActive(); }
+  if (mod && e.key.toLowerCase() === "b") { e.preventDefault(); buildProject(); }
+  if (mod && e.key.toLowerCase() === "n") { e.preventDefault(); newFileFlow(); }
+  if (e.key === "F5") { e.preventDefault(); runProject(); }
+  if (e.key === "Escape") { closeMenus(null); if (!$("modal").classList.contains("hidden")) closeModal(null); }
+});
+document.addEventListener("click", (e) => {
+  const opened = e.target.closest("details.menu");
+  document.querySelectorAll("details.menu").forEach(d => { if (d !== opened) d.removeAttribute("open"); });
+});
+
+/* ---------------- boot ---------------- */
+async function boot() {
+  loadAiConfig();
+  renderSceneTree();
+  renderInspector();
+  $("selLabel").textContent = selectedObj().name;
+  welcomeAi();
+  termLine("Vesper Engine Studio v0.1.0", "dim");
+  termLine("AOT native toolchain · .vsp projects · Studio server written in Vesper", "dim");
+  termLine("Use Run to execute the project headless, or Build to package APK + Windows + macOS + Linux.", "dim");
+  termLine("", "");
+  try {
+    const h = await api("/api/health");
+    if (h.ok) {
+      state.health = h;
+      $("versionBadge").textContent = "v" + h.version;
+      $("modeBadge").textContent = h.mode || "production";
+      $("modeBadge").classList.toggle("dev", h.mode === "development");
+      $("menuHealth").innerHTML = "<b>" + esc(h.engine) + "</b> v" + esc(h.version) + " · " + esc(h.mode);
+      $("statusEngine").textContent = "vesper-engine " + h.version + " · " + (h.mode || "production") + (h.port ? " · 127.0.0.1:" + h.port : "");
+    } else {
+      $("menuHealth").textContent = "engine offline";
+    }
+  } catch (e) {
+    $("menuHealth").textContent = "engine offline";
+    toast("Cannot reach the Engine API. Is the server still running?", "err");
+  }
+  await loadProject(true);
+  if (!state.activeFile) {
+    $("editor").disabled = true;
+    $("editor").placeholder = "No .vsp file is open. Create one with + File.";
+  }
+  // If the AI panel would cover the studio on small screens, start hidden.
+  if (window.innerWidth <= 1250) toggleAi(true);
+}
+window.addEventListener("resize", () => { if (window.innerWidth > 1250) document.body.classList.remove("ai-hidden"); });
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+// Example 05 — Open-to-LAN multiplayer.
+// Host (player 1) and client (player 2) on the same Wi-Fi/LAN.
+//
+// Terminal 1:  vesper run examples/05_lan_multiplayer/project.vspep --headless -- host
+// Terminal 2:  vesper run examples/05_lan_multiplayer/project.vspep --headless -- client 127.0.0.1
+//
+// On a real LAN, replace 127.0.0.1 with the host's IPv4 address printed by openlan().
+
+import "net.vsp"
+
+var mode = "host"
+if argcount() > 1 {
+  mode = lower(arg(1))
+}
+
+if mode == "client" {
+  var host = "127.0.0.1"
+  if argcount() > 2 {
+    host = arg(2)
+  }
+  print("[client] joining " + host + ":" + str(lan_port()) + " ...")
+  var joined = false
+  var attempt = 0
+  while attempt < 15 {
+    if joinlan(host, lan_port()) {
+      joined = true
+      attempt = 99
+    } else {
+      sleep(400)
+    }
+    attempt = attempt + 1
+  }
+  if !joined {
+    print("[client] could not connect. Is the host running?")
+    exit(1)
+  }
+  sleep(150)
+  let sent = lansend("hello host, this is player 2")
+  print("[client] sent frames: " + str(sent))
+  let reply = wait_for_message(40)
+  if reply != "" {
+    print("[client] got reply: " + reply)
+  } else {
+    print("[client] no reply arrived in time")
+  }
+  lanclose()
+  print("[client] done")
+  exit(0)
+}
+
+print("[host] opening LAN game on port " + str(lan_port()) + " ...")
+if !openlan(lan_port()) {
+  print("[host] could not open port " + str(lan_port()))
+  exit(1)
+}
+print("HOST_READY")
+let msg = wait_for_message(200)
+if msg != "" {
+  print("[host] player 2 says: " + msg)
+  lansend("welcome to the lobby, player 2")
+} else {
+  print("[host] no player joined in time")
+}
+print("[host] clients connected: " + str(lanclients()))
+sleep(150)
+lanclose()
+print("[host] done")

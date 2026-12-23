@@ -1,0 +1,10 @@
+// Scene setup for the starter project (second script in the .vspep project).
+
+fn build_scene(name: string) -> string {
+  let voxel_count = 48
+  return name + " | voxels=" + str(voxel_count) + " | light=golden-hour | camera=isometric"
+}
+
+fn scene_summary(info: string) -> string {
+  return "Scene: " + info + "\nObjects: World, Voxel Island, Spawn Point, Player, Camera, Sun"
+}

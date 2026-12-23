@@ -1,0 +1,23 @@
+// LAN helpers for the multiplayer example.
+
+fn lan_port() -> int {
+  return 7911
+}
+
+// Poll lanrecv() until a message arrives or the number of tries runs out.
+fn wait_for_message(tries: int) -> string {
+  var i = 0
+  while i < tries {
+    let msg = lanrecv()
+    if msg != "" {
+      return msg
+    }
+    sleep(100)
+    i = i + 1
+  }
+  return ""
+}
+
+fn lobby_rules() -> string {
+  return "Share the code, join the lobby, and press ready."
+}

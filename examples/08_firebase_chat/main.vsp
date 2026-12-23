@@ -1,0 +1,54 @@
+// Example 08 — WhatsApp/Discord-style chat with Firebase Realtime Database.
+// Demo mode works offline with local messages. For live sync, set:
+//   FIREBASE_DB_URL=https://your-project-default-rtdb.firebaseio.com
+//   FIREBASE_TOKEN=<optional database secret or ID token>
+// The live mode uses Firebase REST calls and polling (not a WebSocket stream).
+//
+// Run:  vesper run examples/08_firebase_chat/project.vspep
+// Test: vesper run examples/08_firebase_chat/project.vspep --headless
+
+import "chat.vsp"
+
+ui = enabled
+fullscreentoggle(f11) = true
+
+let mode = chat_start()
+print("=== Vesper Firebase Chat ===")
+print("Mode: " + mode)
+
+if mode == "demo" {
+  chat_seed_demo()
+  print("Demo messages seeded locally. Set FIREBASE_DB_URL to use a live Realtime Database.")
+  let sent = chat_send("you", "Hello from the Vesper demo!")
+  print("Local send result: " + sent)
+  print("--- conversation ---")
+  print(chat_render_text())
+} else {
+  print("Live Firebase mode: " + chat_db_url())
+  print("--- latest messages ---")
+  print(chat_render_text())
+}
+
+window("Vesper Chat — #general", 1100, 720)
+
+// Sidebar (servers / channels)
+frame(0, 0, 250, 720, "#0b1222")
+label("VESPER CHAT", 20, 20, 22, "#f8fafc", 210, 32)
+label("Channels", 20, 72, 13, "#7c93b5", 200, 22)
+label("# general", 20, 100, 17, "#dbeafe", 200, 28)
+label("# dev-talk", 20, 134, 17, "#93a9cc", 200, 28)
+label("# lan-games", 20, 168, 17, "#93a9cc", 200, 28)
+frame(20, 620, 210, 74, "#111c33")
+label("Signed in as Builder", 32, 634, 14, "#e2e8f0", 190, 22)
+label("Status: " + mode, 32, 660, 13, "#34d399", 190, 22)
+
+// Chat header
+frame(250, 0, 850, 64, "#0f172a")
+label("# general", 278, 18, 22, "#ffffff", 240, 34)
+label("Firebase REST chat demo · polling mode", 780, 24, 13, "#93c5fd", 300, 24)
+
+// Messages + composer
+let chat_box = textbox(chat_render_text(), 278, 88, 794, 500, true)
+let chat_input = inputbox("Message #general", 278, 610, 640, 44, "")
+let send_btn = button("Send", 934, 610, 138, 44, send_from_ui, "#2563eb", "#ffffff")
+label("Enter a message and press Send. In live mode it is saved with firebase_set() and reloaded.", 278, 668, 12, "#7c93b5", 760, 24)

@@ -1,0 +1,24 @@
+# Rust build output
+compiler/target/
+installer-stub/target/
+
+# Local toolchain caches (not part of the repository)
+tools/go/
+tools/zig/
+tools/cache/
+tools/rustup/
+tools/zigcc-linux.bat
+tools/zigcc-*.bat
+tools/zigcc-*.sh
+
+# Local build/staging output
+engine/build/
+dist/
+*.idsig
+*.log
+
+# Editor / agent workspace state
+.freebuff/
+.cloud-attachments/
+.vscode/
+.idea/

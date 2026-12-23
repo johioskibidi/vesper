@@ -1,0 +1,41 @@
+// HUD and lobby widgets for the Roblox-style GUI example.
+
+fn on_play_clicked() {
+  print("[event] Play clicked — spawning hero at the spawn pad")
+}
+
+fn on_shop_clicked() {
+  print("[event] Shop clicked — opening the item shelf")
+}
+
+fn on_invite_clicked() {
+  print("[event] Invite clicked — copying the LAN join code")
+}
+
+fn build_hud() {
+  // Top bar
+  frame(0, 0, 1000, 64, "#0f172a")
+  label("BLOXVILLE", 24, 16, 26, "#f8fafc", 260, 36)
+  label("Coins: 1,250    Level: 7    Players: 1/8", 420, 20, 16, "#93c5fd", 420, 28)
+
+  // Main lobby panel
+  frame(28, 92, 420, 360, "#111c33")
+  label("Lobby", 48, 110, 24, "#ffffff", 200, 34)
+  label("Choose a hero and jump into the island.", 48, 148, 15, "#9fb3d1", 380, 26)
+  let hero_name = inputbox("Hero name", 48, 190, 360, 40, "Builder")
+  button("Play", 48, 252, 170, 46, on_play_clicked, "#2563eb", "#ffffff")
+  button("Shop", 236, 252, 170, 46, on_shop_clicked, "#7c3aed", "#ffffff")
+  button("Invite friends (LAN)", 48, 318, 358, 42, on_invite_clicked, "#0f766e", "#ffffff")
+  label("Tip: fullscreentoggle(f11) enables F11 fullscreen.", 48, 390, 13, "#7c93b5", 380, 24)
+
+  // Leaderboard
+  frame(476, 92, 496, 360, "#111c33")
+  label("Leaderboard", 496, 110, 24, "#ffffff", 240, 34)
+  textbox("1. Nova        2,480\n2. Builder     1,250\n3. PixelFox      980\n4. Ace           640", 496, 154, 456, 170, true)
+  label("Chat", 496, 338, 16, "#c4b5fd", 120, 24)
+  inputbox("Say something to the lobby…", 496, 366, 456, 40, "")
+
+  // Bottom hotbar
+  frame(0, 576, 1000, 64, "#0b1222")
+  label("Hotbar: [1] Sword   [2] Pickaxe   [3] Blocks   [Esc] Menu", 24, 596, 15, "#8ea4c6", 720, 26)
+}

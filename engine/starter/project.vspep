@@ -1,0 +1,10 @@
+# Vesper Engine starter project — edit in Studio or in any text editor.
+[project]
+name = Starter Scene
+entry = src/main.vsp
+version = 0.1.0
+scripts = src/main.vsp, src/scene.vsp
+
+[window]
+width = 1280
+height = 720

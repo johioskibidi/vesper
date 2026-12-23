@@ -1,0 +1,9 @@
+[project]
+name = Roblox Style GUI
+entry = main.vsp
+version = 0.1.0
+scripts = main.vsp, gui.vsp
+
+[window]
+width = 1000
+height = 640

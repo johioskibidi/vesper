@@ -1,0 +1,61 @@
+// Example 07 — Simple web browser.
+// A URL bar, an "Open in browser" action (openurl), and a plain-text page
+// viewer (httpget + striptags). This is not a full HTML/CSS rendering engine.
+//
+// Run:  vesper run examples/07_web_browser/project.vspep
+// Test: vesper run examples/07_web_browser/project.vspep --headless
+
+ui = enabled
+fullscreentoggle(f11) = true
+
+fn on_open_external() {
+  let url = trim(inputvalue(url_box))
+  if url == "" {
+    print("[browser] type a URL first")
+    return
+  }
+  print("[browser] opening in system browser: " + url)
+  openurl(url)
+}
+
+fn on_fetch_text() {
+  let url = trim(inputvalue(url_box))
+  if url == "" {
+    print("[browser] type a URL first")
+    return
+  }
+  print("[browser] fetching " + url + " ...")
+  let html = httpget(url)
+  if html == "" {
+    settext(page_box, "Could not load " + url + "\nCheck the URL and your network connection.")
+    return
+  }
+  let text = striptags(html)
+  settext(page_box, text)
+  print("[browser] fetched " + str(len(html)) + " bytes of HTML, " + str(len(text)) + " chars of text")
+  print(substr(text, 0, 280))
+}
+
+fn show_welcome() {
+  let demo_html = "<html><body><h1>Vesper Simple Browser</h1><p>Type a URL above and choose Fetch text to load a plain-text preview.</p><p>Open in browser launches the full page with your system browser.</p></body></html>"
+  let text = striptags(demo_html)
+  settext(page_box, text)
+  print("=== Vesper Simple Browser ===")
+  print("Local demo page:")
+  print(text)
+}
+
+window("Vesper Simple Browser", 1120, 700)
+
+frame(0, 0, 1120, 58, "#0b1222")
+label("Vesper Browser", 20, 14, 22, "#f8fafc", 260, 32)
+label("Plain-text preview + system browser launcher (not a full HTML engine)", 290, 20, 13, "#93c5fd", 720, 24)
+
+let url_box = inputbox("https://example.com", 20, 76, 640, 40, "https://example.com")
+let open_btn = button("Open in browser", 676, 76, 190, 40, on_open_external, "#2563eb", "#ffffff")
+let fetch_btn = button("Fetch text", 880, 76, 220, 40, on_fetch_text, "#7c3aed", "#ffffff")
+
+let page_box = textbox("", 20, 136, 1080, 536, true)
+label("Fetched page text", 20, 108, 13, "#7c93b5", 300, 24)
+
+show_welcome()

@@ -1,0 +1,20 @@
+// Example 01 — Hello World and bare math.
+// Run:  vesper run examples/01_hello_math/project.vspep
+// In Vesper, a standalone string or math expression prints itself.
+
+"Hello World"
+1 + 2 * 5 - 1
+
+"--- variables and loops ---"
+let name = "Vesper"
+let score = 42
+print("Hello, ${name}! Score: ${score}")
+
+for i in 1..=5 {
+  print("${i} squared = ${i * i}")
+}
+
+fn greet(who: string) -> string {
+  return "Welcome to ${who}!"
+}
+print(greet("Vesper AOT"))

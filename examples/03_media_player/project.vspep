@@ -1,0 +1,9 @@
+[project]
+name = Media Player
+entry = main.vsp
+version = 0.1.0
+scripts = main.vsp, controls.vsp
+
+[window]
+width = 960
+height = 600
